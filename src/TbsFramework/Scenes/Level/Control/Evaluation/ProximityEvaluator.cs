@@ -15,6 +15,9 @@ public partial class ProximityEvaluator : ActionEvaluator
     /// <summary>Units to count proximity to.</summary>
     [Export] public UnitFilter Included = null;
 
+    /// <summary>Indicates whether or not units that are allies or enemies of the acting unit should be counted.</summary>
+    [Export] public AllianceUnitFilter Allied = null;
+
     /// <summary>Measure proximity to any allied unit.</summary>
     [Export] public bool AllAllies
     {
@@ -65,9 +68,7 @@ public partial class ProximityEvaluator : ActionEvaluator
         {
             if (Included?.IsIncluded(u) ?? false)
                 return true;
-            if (_allies && action.Actor.Faction.AlliedTo(u.Faction))
-                return true;
-            if (_enemies && !action.Actor.Faction.AlliedTo(u.Faction))
+            if (Allied?.IsIncluded(action.Actor, u) ?? false)
                 return true;
             return false;
         }

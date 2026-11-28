@@ -10,48 +10,11 @@ namespace TbsFramework.Scenes.Level.Control.Evaluation;
 [GlobalClass, Tool]
 public partial class HealthDifferenceEvaluator : ActionEvaluator
 {
-    private bool _allies = false, _enemies = false;
-
     /// <summary>Units to count health difference for.</summary>
     [Export] public UnitFilter Included = null;
 
-    /// <summary><c>true</c> if all units in allied factions should be counted.</summary>
-    [Export] public bool AllAllies
-    {
-        get => _allies;
-        set
-        {
-            if (Engine.IsEditorHint())
-            {
-                if (_allies != value)
-                {
-                    _allies = value;
-                    NotifyPropertyListChanged();
-                }
-            }
-            else
-                _allies = value;
-        }
-    }
-
-    /// <summary><c>true</c> if all units in enemy factions should be counted.</summary>
-    [Export] public bool AllEnemies
-    {
-        get => _enemies;
-        set
-        {
-            if (Engine.IsEditorHint())
-            {
-                if (_enemies != value)
-                {
-                    _enemies = value;
-                    NotifyPropertyListChanged();
-                }
-            }
-            else
-                _enemies = value;
-        }
-    }
+    /// <summary>Indicates whether or not units that are allies or enemies of the acting unit should be counted.</summary>
+    [Export] public AllianceUnitFilter Allied = null;
 
     /// <summary><c>true</c> if units that were defeated should be counted for total health lost.</summary>
     [Export] public bool IncludeDefeated = true;
@@ -73,16 +36,13 @@ public partial class HealthDifferenceEvaluator : ActionEvaluator
                 return false;
             if (Included?.IsIncluded(u) ?? false)
                 return true;
-            if (_allies && action.Actor.Faction.AlliedTo(u.Faction))
-                return true;
-            if (_enemies && !action.Actor.Faction.AlliedTo(u.Faction))
+            if (Allied?.IsIncluded(action.Actor, u) ?? false)
                 return true;
             return false;
         }
 
-        IEnumerable<UnitData> included = action.Result.Occupants.Values;
-        if (IncludeDefeated)
-            included = included.Concat(action.Result.Removed);
+        // Units could be removed for reasons other than being defeated, so make sure to only try to include ones that are defeated
+        IEnumerable<UnitData> included = [..action.Result.Occupants.Values, ..action.Result.Removed.Where((u) => u.Health <= 0)];
         included = included.Where(IsIncluded);
 
         if (!included.Any())
@@ -93,12 +53,5 @@ public partial class HealthDifferenceEvaluator : ActionEvaluator
                 included = included.OrderByDescending((u) => u.Stats.MaxHealth - u.Health).Take(TakeLargest);
             return included.Sum((u) => u.Stats.MaxHealth - u.Health)/included.Sum((u) => u.Stats.MaxHealth);
         }
-    }
-
-    public override void _ValidateProperty(Godot.Collections.Dictionary property)
-    {
-        base._ValidateProperty(property);
-        if (property["name"].AsStringName() == PropertyName.Included && _allies && _enemies)
-            property["usage"] = (int)PropertyUsageFlags.NoEditor;
     }
 }
