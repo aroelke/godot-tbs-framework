@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using TbsFramework.Scenes.Data;
-using TbsFramework.Scenes.Level.Events;
 
 namespace TbsFramework.Scenes.Level.Control.Evaluation;
 

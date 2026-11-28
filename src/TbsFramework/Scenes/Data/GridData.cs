@@ -6,7 +6,6 @@ using TbsFramework.Properties;
 using TbsFramework.Scenes.Level.Conditions;
 using TbsFramework.Scenes.Level.Control;
 using TbsFramework.Scenes.Level.Control.Evaluation;
-using TbsFramework.Scenes.Rendering;
 
 namespace TbsFramework.Scenes.Data;
 
