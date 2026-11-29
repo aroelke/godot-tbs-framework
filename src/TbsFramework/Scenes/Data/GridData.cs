@@ -48,7 +48,7 @@ public class GridData
         foreach ((UnitData unit, Dictionary<UnitAction, int> actions) in original.PerformedActions)
         {
             if (!_occupants.TryGetValue(unit.Cell, out UnitData mine))
-                mine = unit.Clone();
+                mine = _removed.FirstOrDefault((u) => u.Identity == unit.Identity, unit.Clone());
             if (!PerformedActions.ContainsKey(mine))
                 PerformedActions[mine] = [];
             foreach ((UnitAction action, int count) in actions)
