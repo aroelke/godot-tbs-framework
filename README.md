@@ -61,7 +61,7 @@ are satisfied based on the state of the grid. There are several types of `GridCo
 - [`RegionCondition`](src/TbsFramework/Scenes/Level/Conditions/RegionCondition.cs): Similar to `InRangeCondition`, except the tested
   area is manually specified rather than being based on the position of a group of units (e.g. a player unit is on a castle gate)
 
-`GridCondition`s can be combined by adding them to the scene tree as children of an
+`GridCondition`s can be combined by using an
 [`AggregateCondition`](src/TbsFramework/Scenes/Level/Conditions/AggregateCondition.cs) or negated using a
 [`NegativeCondition`](src/TbsFramework/Scenes/Level/Conditions/NegativeCondition.cs).
 
@@ -93,7 +93,7 @@ need only supply basic data required for determining where a `Unit` can move and
 includes movement distance, any additional movement cost modifiers applied to `Terrain`s, and a number representing the `Unit`'s maximum
 health.
 
-`Unit`s  and `Stats` can have customized modifiers to `Terrain` cost. `Class`, and `Unit` all have dictionary properties mapping different `Terrain`
+`Unit`s, `Stats`, and `Class`es can have customized modifiers to `Terrain` cost. `Class` and `Unit` have dictionary properties mapping different `Terrain`
 types to movement cost values that are added to the corresponding `Terrain`'s base `Cost` property, while `AbstractStats` provides a method for
 getting that information. The result is used to compute the `Unit`'s traversable cells when determining where it can move and to restrict the
 path it can move along when its destination is chosen.
@@ -104,7 +104,7 @@ what the unit is allowed to do on its turn. There are three main types of `Behav
   still act
 - [`MoveBehavior`](src/TbsFramework/Scenes/Level/Control/Evaluation/MoveBehavior.tscn): allows a unit to move to a new location to
   perform an action
-- [`SwitchBehavior`](src/TbsFramework/Scenes/Level/Control/Evaluation/ConditionalBehavior.tscn): provides a mechanism for the unit to change the way it acts
+- [`ConditionalBehavior`](src/TbsFramework/Scenes/Level/Control/Evaluation/ConditionalBehavior.tscn): provides a mechanism for the unit to change the way it acts
   during the level based on the evaluation of a `GridCondition`
 
 `ConditionalBehavior` also allows for its `Behavior` selection to revert if its `GridCondition` stops being satisfied.
@@ -139,14 +139,13 @@ a `GetDefaultUnit` method, which chooses a unit to move and end its turn in the 
 method, which chooses the space for the selected unit to move to in that case. By default, the unit closest to an enemy will move as close as it
 can to that enemy, but these methods can be overridden if that is not the desired behavior.
 
-To facilitate decision-making, `ActionSelector` has an `Evaluators` method which takes a mapping of
+To facilitate decision-making, `ActionSelector` has an `Evaluators` property which takes a mapping of
 [`ActionEvaluator`](src/TbsFramework/Scenes/Level/Control/Evaluation/ActionEvaluator.cs) onto a weight value that can be used to create an overall
 value for an action. These evaluators simply produce a value for a grid state from the perspective of a faction which can be combined with the
 assigned weight in the `Evaluators` property to get the overall action value. By default, the `ActionEvaluator` value is multiplied by its
 weight and then the results of all the evaluators are added together to get the overall action value, but this behavior can be overridden or
 not used at all if another algorithm is more suitable.  There are several predefined `ActionEvaluator`s available in this frameworkd that
 can be found in src/TbsFramework/Scenes/Level/Control/Evaluation.
-
 
 #### Action Regions
 There is a built-in subclass of `UnitAction` for specifying actions that can only be performed in specific cells,
@@ -181,12 +180,10 @@ of the methods provided by `UnitMapAnimations`, which is accessible via `UnitDat
 `LevelManager` will automatically play combat animations on the map if it has a `CombatController` child and either there is no `CombatScene` scene
 assigned to it or if its `PlayCombatOnMap` property is set to `true`.
 
-#### Notes About Implementing Combat
-- Combat results are computed by the `LevelManager` before beginning the combat sequence and automatically applied after finishing. The combat
-  controller should not make changes to the state of the map except to play the combat animations of the `UnitMapAnimations` instances.
-- Updates to combat mechanics and unit stats can be made by manually modifying the code in the following places:
-  - The [`Stats`](src/TbsFramework/Data/Stats.cs) resource to change what stats units have (make sure there's always an `AttackRange` property and
-    `SupportRange` property)
+Note that combat results are computed by the `LevelManager` before beginning the combat sequence and automatically applied after finishing. The combat
+controller should not make changes to the state of the map except to play the combat animations of the `UnitMapAnimations` instances if the combat
+animation is to be played on the map and not in a separate scene.
+
 ### Controls
 The framework uses the following input actions:
 - `digital_move_up` (keyboard Up, dpad up), `digital_move_left` (keyboard Left, dpad left), `digital_move_down` (keyboard Down, dpad down),
