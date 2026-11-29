@@ -126,11 +126,27 @@ contains the actual results of the action. This structure should be used by `Uni
 
 To make an action available for a map, it must be added to `LevelManager.AvailableActions`.
 
-#### Interacting with `AIController`
+### Interacting with `AIController`
 CPU-controlled units make use of the same `UnitAction`s that are available to the player. In order to facilitate `AIController` to make decisions about
 these actions, subclasses of `UnitAction` must implement a `Simulate` method which performs the action and updates a copy of the grid with the result
 which is then returned to the `AIController` for evaluation. `Perform` and `UpdateGrid` are not called by `AIController`, but are still called by
 `LevelManager` during the CPU's turn just as they are during player-controlled turns.
+
+`AIController` makes its decision on which action to perform using its `Selector` property. This must contain a subclass of the
+[`ActionSelector`](src/TbsFramework/Scenes/Level/Control/Evaluation/ActionSelector.cs) resource which implements the `SelectAction` method,
+which does the main work of choosing an action for the AI to perform as well as the actor, target, and movement destination. Additionally it has
+a `GetDefaultUnit` method, which chooses a unit to move and end its turn in the case no actions are available to perform, and a `GetDefaultDestination`
+method, which chooses the space for the selected unit to move to in that case. By default, the unit closest to an enemy will move as close as it
+can to that enemy, but these methods can be overridden if that is not the desired behavior.
+
+To facilitate decision-making, `ActionSelector` has an `Evaluators` method which takes a mapping of
+[`ActionEvaluator`](src/TbsFramework/Scenes/Level/Control/Evaluation/ActionEvaluator.cs) onto a weight value that can be used to create an overall
+value for an action. These evaluators simply produce a value for a grid state from the perspective of a faction which can be combined with the
+assigned weight in the `Evaluators` property to get the overall action value. By default, the `ActionEvaluator` value is multiplied by its
+weight and then the results of all the evaluators are added together to get the overall action value, but this behavior can be overridden or
+not used at all if another algorithm is more suitable.  There are several predefined `ActionEvaluator`s available in this frameworkd that
+can be found in src/TbsFramework/Scenes/Level/Control/Evaluation.
+
 
 #### Action Regions
 There is a built-in subclass of `UnitAction` for specifying actions that can only be performed in specific cells,
