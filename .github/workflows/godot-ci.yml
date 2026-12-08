@@ -22,6 +22,7 @@ jobs:
         run: |
           apt update
           apt install -y ssh
+          apt install -y dotnet10
       - name: Checkout Framework
         uses: actions/checkout@v6
       - name: Checkout Tests
