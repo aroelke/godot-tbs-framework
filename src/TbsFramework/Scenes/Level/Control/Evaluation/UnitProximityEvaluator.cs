@@ -8,7 +8,7 @@ namespace TbsFramework.Scenes.Level.Control.Evaluation;
 
 /// <summary>Evaluates an action based on the actor's proximity to the unit in a specified group that's closest to it.</summary>
 [GlobalClass, Tool]
-public partial class ProximityEvaluator : ActionEvaluator
+public partial class UnitProximityEvaluator : ActionEvaluator
 {
     private bool _allies = false, _enemies = false;
 
