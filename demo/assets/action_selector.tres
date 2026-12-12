@@ -10,7 +10,6 @@
 
 [sub_resource type="Resource" id="Resource_mq3ma"]
 script = ExtResource("2_n50u0")
-AllEnemies = true
 metadata/_custom_type_script = "uid://dfa4sbqn83t15"
 
 [sub_resource type="Resource" id="Resource_rg2rd"]

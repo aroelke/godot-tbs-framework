@@ -5,6 +5,7 @@ using TbsFramework.Scenes.Rendering;
 namespace TbsFramework.Scenes.Level.Control.Evaluation;
 
 /// <summary>Evaluates an action based on the actor's proximity to the closest among a set of cells in a defined region on the map.</summary>
+[GlobalClass, Tool]
 public partial class RegionProximityEvaluator : ProximityEvaluator
 {
     /// <summary>Name of the region to use for evaluation.</summary>
