@@ -27,10 +27,11 @@ public abstract partial class ProximityEvaluator : ActionEvaluator
         {
             Vector2I destination = action.Traversed[^1];
             int cost = cells.Min((c) => EvaluationStrategy.GetCost(destination, c, action.Result.AllCells, action.Actor));
+            cost++; // increment cost to prevent 0 and make sure it gets a value different from 1
             if (MoveCloser)
-                return cost == 0 ? 1 : 1.0/cost;
+                return 1.0/cost;
             else
-                return cost == 0 ? 0 : 1 - 1.0/cost;
+                return 1 - 1.0/cost;
         }
     }
 }
