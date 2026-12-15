@@ -2,7 +2,9 @@
 
 using Godot;
 using TbsFramework.Scenes.Data;
-using TbsFramework.Scenes.Level.Objectives;
+using TbsFramework.Scenes.Level.Conditions;
+using TbsFramework.Scenes.Level.Control;
+using TbsFramework.Scenes.Rendering;
 
 namespace TbsFramework.Scenes.Level.Events;
 
@@ -15,24 +17,27 @@ namespace TbsFramework.Scenes.Level.Events;
 /// </summary>
 public partial class EventController : Node
 {
+    /// <summary>Grid to evaluate events on.</summary>
+    [Export] public Grid Grid = null;
+
     /// <summary>Objective to complete for success of the level.</summary>
-    [Export] public Objective Success = null;
+    [Export] public GridCondition Success = null;
 
     /// <summary>Objective to complete for failure of the level.</summary>
-    [Export] public Objective Failure = null;
+    [Export] public GridCondition Failure = null;
 
     /// <summary>Evaluate the success and failure objectives.</summary>
     /// <param name="signal">Whether the <c>ObjectiveCompleted</c> signal should be emitted if either objective is complete.</param>
     /// <returns><c>true</c> if either objective is complete, and <c>false</c> otherwise.</returns>
     public bool EvaluateObjective(bool signal=true)
     {
-        if (Success?.Complete ?? false)
+        if (Success?.IsSatisfied(Grid.Data) ?? false)
         {
             if (signal)
                 LevelEvents.SuccessObjectiveComplete();
             return true;
         }
-        else if (Failure?.Complete ?? false)
+        else if (Failure?.IsSatisfied(Grid.Data) ?? false)
         {
             if (signal)
                 LevelEvents.FailureObjectiveComplete();
@@ -59,9 +64,9 @@ public partial class EventController : Node
     /// Event to perform just after a unit ends its action. By default, evaluates the objectives and signals to continue to the next action if not success
     /// or failure.
     /// </summary>
-    /// <param name="unit">Unit that just acted.</param>
-    public virtual void _ActionEnded (UnitData unit) => SkipEvent();
-    public         void OnActionEnded(UnitData unit) => Callable.From(() => _ActionEnded(unit)).CallDeferred();
+    /// <param name="result">Result of the action that was just performed. The grid should already be updated based on it.</param>
+    public virtual void _ActionEnded (UnitActionResult result) => SkipEvent();
+    public         void OnActionEnded(UnitActionResult result) => Callable.From(() => _ActionEnded(result)).CallDeferred();
 
     /// <summary>Event to perform before an army's turn ends. By default, evaluates the objectives and signals to end the turn if not success or failure.</summary>
     /// <param name="turn">Turn number that's about to begin.</param>
