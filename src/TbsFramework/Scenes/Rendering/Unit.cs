@@ -21,6 +21,8 @@ public partial class Unit : GridNode
 
     private readonly NodeCache _cache = null;
     private Army _army = null;
+    private PersistentUnitStatus _persistent = null;
+    private TransientUnitStatus _transient = null;
     private AbstractStats _stats = null;
     private Vector2I _target = GridData.InvalidCell;
 
@@ -48,8 +50,7 @@ public partial class Unit : GridNode
             Animations.Grid = Grid;
             GetNode<PathFollow2D>("Path/Follow").AddChild(Animations);
 
-            Animations.SetHealthMax(UnitData.Stats.MaxHealth);
-            Animations.SetHealthValue(UnitData.Health);
+            Animations.UpdateStatus(UnitData.PersistentStatus, UnitData.TransientStatus);
         }
     }
 
@@ -83,9 +84,7 @@ public partial class Unit : GridNode
             UpdateVisuals(@class, UnitData.Faction);
     }
 
-    private void OnStatsUpdated(AbstractStats stats) => Animations?.SetHealthMax(stats.MaxHealth);
-
-    private void OnHealthUpdated(double _, double hp) => Animations?.SetHealthValue(hp);
+    private void OnStatusUpdated(UnitStatus permanent, UnitStatus transient) => Animations?.UpdateStatus(permanent, transient);
 
     public UnitData UnitData { get; init; } = new();
     public override GridObjectData Data => UnitData;
@@ -103,14 +102,27 @@ public partial class Unit : GridNode
         set => UnitData.Class = value;
     }
 
-    [Export] public AbstractStats Stats
+    [Export] public AbstractStats Stats = null;
+
+    [Export] public PersistentUnitStatus PersistentStatus
     {
-        get => _stats;
+        get => _persistent;
         set
         {
-            _stats = value;
+            _persistent = value;
             if (!Engine.IsEditorHint())
-                UnitData.Stats = _stats;
+                UnitData.PersistentStatus = _persistent;
+        }
+    }
+
+    [Export] public TransientUnitStatus TransientStatus
+    {
+        get => _transient;
+        set
+        {
+            _transient = value;
+            if (!Engine.IsEditorHint())
+                UnitData.TransientStatus = _transient;
         }
     }
 
@@ -180,8 +192,7 @@ public partial class Unit : GridNode
         UnitData.AvailabilityUpdated -= OnAvailabilityUpdated;
         UnitData.FactionUpdated      -= OnFactionUpdated;
         UnitData.ClassUpdated        -= OnClassUpdated;
-        UnitData.StatsUpdated        -= OnStatsUpdated;
-        UnitData.HealthUpdated       -= OnHealthUpdated;
+        UnitData.StatusUpdated       -= OnStatusUpdated;
         UnitData.Renderer = null;
 
         QueueFree();
@@ -209,7 +220,8 @@ public partial class Unit : GridNode
     public override void _Ready()
     {
         base._Ready();
-        UnitData.Stats = _stats;
+        UnitData.PersistentStatus = _persistent;
+        UnitData.TransientStatus = _transient.Clone(); // Clone to allow multiple units to have the same transient status reference in editor
 
         if (UnitData.Class is not null)
             UpdateVisuals(UnitData.Class, UnitData.Faction);
@@ -233,8 +245,7 @@ public partial class Unit : GridNode
         UnitData.AvailabilityUpdated += OnAvailabilityUpdated;
         UnitData.FactionUpdated      += OnFactionUpdated;
         UnitData.ClassUpdated        += OnClassUpdated;
-        UnitData.StatsUpdated        += OnStatsUpdated;
-        UnitData.HealthUpdated       += OnHealthUpdated;
+        UnitData.StatusUpdated       += OnStatusUpdated;
     }
 
     public override void _Process(double delta)

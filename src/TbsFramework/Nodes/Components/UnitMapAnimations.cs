@@ -1,4 +1,5 @@
 using Godot;
+using TbsFramework.Scenes.Data;
 using TbsFramework.Scenes.Rendering;
 
 namespace TbsFramework.Nodes.Components;
@@ -45,13 +46,7 @@ public abstract partial class UnitMapAnimations : Node2D
     /// <summary>Begin an animation to be defeated.</summary>
     public abstract void PlayDie();
 
-    /// <summary>Set the unit's maximum health value to indicate on the map.</summary>
-    /// <param name="value">New maximum health value.</param>
-    public abstract void SetHealthValue(double value);
-
-    /// <summary>Set the unit's current health value to indicate on the map.</summary>
-    /// <param name="value">New current health value.</param>
-    public abstract void SetHealthMax(double value);
+    public abstract void UpdateStatus(UnitStatus permanent, UnitStatus transient);
 
     public abstract void CancelAnimation();
 }

@@ -19,20 +19,14 @@ public class UnitData : GridObjectData
     public event PropertyChangedEventHandler<Faction> FactionUpdated;
     /// <summary>Signals that the unit's class has been changed.</summary>
     public event PropertyChangedEventHandler<Class> ClassUpdated;
-    /// <summary>Signals that the reference to the structure containing the unit's stats has been changed.</summary>
-    public event Action<AbstractStats> StatsUpdated;
-    /// <summary>Signals that the unit's current health value has changed.</summary>
-    public event PropertyChangedEventHandler<double> HealthUpdated
-    {
-        add    => _health.ValueChanged += value;
-        remove => _health.ValueChanged -= value;
-    }
+    public event Action<UnitStatus, UnitStatus> StatusUpdated;
 
     private bool _active = true;
     private Faction _faction = null;
     private Class _class = null;
-    private AbstractStats _stats = null;
-    private readonly ClampedProperty<double> _health = new(0, double.PositiveInfinity);
+    private PersistentUnitStatus _persistent = null;
+    private TransientUnitStatus _transient = null;
+    private UnitStatus _combined = null;
 
     private void Initialize()
     {
@@ -55,7 +49,63 @@ public class UnitData : GridObjectData
         };
     }
 
-    private void OnStatValuesChanged(AbstractStats stats) => _health.Maximum = stats.MaxHealth;
+    private void OnPersistentStatusUpdated()
+    {
+        if (_persistent is not null && _transient is not null)
+        {
+            _transient.Clamp(_persistent);
+            _combined = _persistent.GetFullStatus(_transient);
+            if (StatusUpdated is not null)
+                StatusUpdated(_persistent, _transient);
+        }
+    }
+
+    private void OnTransientStatusUpdated()
+    {
+        if (_persistent is not null && _transient is not null)
+        {
+            _combined = _persistent.GetFullStatus(_transient);
+            if (StatusUpdated is not null)
+                StatusUpdated(_persistent, _transient);
+        }
+    }
+
+    private void UpdateStatus(PersistentUnitStatus persistent, TransientUnitStatus transient)
+    {
+        if ((_persistent is not null && persistent is null) || (_transient is not null && transient is null))
+            throw new ArgumentException("A unit's status can never be null after initialization");
+
+        bool init = _persistent is null || _transient is null;
+        bool perm = !ReferenceEquals(_persistent, persistent);
+        bool tran = !ReferenceEquals(_transient, transient);
+        if (perm)
+        {
+            if (_persistent is not null)
+                _persistent.Changed -= OnPersistentStatusUpdated;
+            _persistent = persistent;
+            _persistent.Changed += OnPersistentStatusUpdated;
+        }
+        if (tran)
+        {
+            if (_transient is not null)
+                _transient.Changed -= OnTransientStatusUpdated;
+            _transient = transient;
+            _transient.Changed += OnTransientStatusUpdated;
+        }
+        if (perm || tran)
+        {
+            if (_persistent is not null && _transient is not null)
+            {
+                if (init)
+                    _transient.Initialize(_persistent);
+                else
+                    _transient.Clamp(_persistent);
+                _combined = _persistent.GetFullStatus(_transient);
+                if (StatusUpdated is not null)
+                    StatusUpdated(_persistent, _transient);
+            }
+        }
+    }
 
     /// <summary>Whether or not the unit is available to act.</summary>
     public bool Active
@@ -104,35 +154,18 @@ public class UnitData : GridObjectData
         }
     }
 
-    /// <summary>This unit's stats.</summary>
-    public AbstractStats Stats
+    /// <summary>Persistent part of this unit's status which is shared among all copies of this unit created by <see cref="Clone"/>.</summary>
+    public PersistentUnitStatus PersistentStatus
     {
-        get => _stats;
-        set
-        {
-            if (_stats is not null && value is null)
-                throw new ArgumentException($"A unit's stats should never be null.");
-            if (_stats != value)
-            {
-                bool init = _stats is null;
-                if (!init)
-                    _stats.ValuesChanged -= OnStatValuesChanged;
-                _stats = value;
-                _stats.ValuesChanged += OnStatValuesChanged;
-                if (StatsUpdated is not null)
-                    StatsUpdated(_stats);
-                _health.Maximum = _stats.MaxHealth;
-                if (init)
-                    _health.Value = _stats.MaxHealth;
-            }
-        }
+        get => _persistent;
+        set => UpdateStatus(value, _transient);
     }
 
-    /// <summary>This unit's current health. Can't go below 0 or above <see cref="AbstractStats.MaxHealth"/>.</summary>
-    public double Health
+    /// <summary>Transient part of this unit's status which is duplicated whenever <see cref="Clone"/> is called.</summary>
+    public TransientUnitStatus TransientStatus
     {
-        get => _health.Value;
-        set => _health.Value = value;
+        get => _transient;
+        set => UpdateStatus(_persistent, value);
     }
 
     /// <summary>The unit's behavior if CPU-controlled. Leave <c>null</c> for player-controlled units.</summary>
@@ -147,16 +180,24 @@ public class UnitData : GridObjectData
     /// <summary>Represents the identity of this unit. See <see cref="DataIdentity{T}"/>.</summary>
     public UnitIdentity Identity = null;
 
+    /// <summary>This unit's full status derived from <see cref="PersistentStatus"/> and <see cref="TransientStatus"/>.</summary>
+    public UnitStatus FullStatus => _combined;
+
+    /// <summary>Total cost of cells this unit can move through derived from <see cref="PersistentStatus"/> and <see cref="TransientStatus"/>.</summary>
+    public int MoveDistance => _combined.MoveDistance;
+
     public UnitData() : base() => Initialize();
 
     private UnitData(UnitData original) : base(original)
     {
+        _active = original._active;
         _faction = original._faction;
         _class = original._class;
-        _stats = original._stats;
-        _health.Maximum = original._health.Maximum;
-        _health.Value = original._health.Value;
-        _active = original._active;
+        _persistent = original._persistent;
+        _persistent.Changed += OnPersistentStatusUpdated;
+        _transient = original._transient.Clone();
+        _transient.Changed += OnTransientStatusUpdated;
+        _combined = _persistent.GetFullStatus(_transient);
         Behavior = original.Behavior;
 
         Initialize();
@@ -171,7 +212,7 @@ public class UnitData : GridObjectData
         return terrain.Cost +
             (Class.TerrainCostModifiers.TryGetValue(terrain, out int cc) ? cc : 0) +
             (UniqueTerrainModifiers.TryGetValue(terrain, out int uc) ? uc : 0) +
-            Stats.GetTerrainCostModifier(terrain);
+            _combined.GetTerrainCostModifier(terrain);
     }
 
     /// <summary>
@@ -190,7 +231,7 @@ public class UnitData : GridObjectData
     /// path between the starting and ending cells of <paramref name="path"/>.
     /// </summary>
     /// <remarks><b>Note</b>: if the shortest path is still too costly, it's still returned.</remarks>
-    public Path ClampPath(Path path) => PathCost(path) > Stats.MoveDistance ? path.Clear().Add(path[0]).Add(path[^1]) : path;
+    public Path ClampPath(Path path) => PathCost(path) > _combined.MoveDistance ? path.Clear().Add(path[0]).Add(path[^1]) : path;
 
     /// <returns><c>true</c> if this unit can move into or through <paramref name="cell"/>, and <c>false</c> otherwise.</returns>
     public bool IsCellTraversable(Vector2I cell) => !Grid.Occupants.TryGetValue(cell, out UnitData unit) || unit.Faction.AlliedTo(Faction);
@@ -198,7 +239,7 @@ public class UnitData : GridObjectData
     /// <returns>The set of cells this unit can move into or through based on terrain and its movement stat.</returns>
     public IEnumerable<Vector2I> GetTraversableCells()
     {
-        int max = 2*(Stats.MoveDistance + 1)*(Stats.MoveDistance + 1) - 2*Stats.MoveDistance - 1;
+        int max = 2*(MoveDistance + 1)*(MoveDistance + 1) - 2*MoveDistance - 1;
 
         Dictionary<Vector2I, int> cells = new(max) {{ Cell, 0 }};
         Queue<Vector2I> potential = new(max);
@@ -211,7 +252,7 @@ public class UnitData : GridObjectData
             foreach (Vector2I neighbor in Grid.GetNeighbors(current))
             {
                 int cost = cells[current] + CellCost(neighbor);
-                if ((!cells.TryGetValue(neighbor, out int c) || c > cost) && IsCellTraversable(neighbor) && cost <= Stats.MoveDistance) // cost to get to cell is within range
+                if ((!cells.TryGetValue(neighbor, out int c) || c > cost) && IsCellTraversable(neighbor) && cost <= MoveDistance) // cost to get to cell is within range
                 {
                     cells[neighbor] = cost;
                     potential.Enqueue(neighbor);

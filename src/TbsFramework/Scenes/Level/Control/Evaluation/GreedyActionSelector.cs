@@ -16,7 +16,7 @@ namespace TbsFramework.Scenes.Level.Control.Evaluation;
 [GlobalClass, Tool]
 public partial class GreedyActionSelector : ActionSelector
 {
-    private class GridDataEqualityComparer(int seed = 31333, int mod = 227) : IEqualityComparer<GridData>
+    private class GridDataEqualityComparer : IEqualityComparer<GridData>
     {
         public bool Equals(GridData x, GridData y)
         {
@@ -26,12 +26,18 @@ public partial class GreedyActionSelector : ActionSelector
             IEnumerable<UnitData> xOccupants = x.Occupants.Values.OrderBy((u) => u.Cell, comparison);
             IEnumerable<UnitData> yOccupants = y.Occupants.Values.OrderBy((u) => u.Cell, comparison);
             foreach ((UnitData a, UnitData b) in xOccupants.Zip(yOccupants))
-                if (a.Active != b.Active || a.Cell != b.Cell || a.Identity != b.Identity || a.Health != b.Health)
+                if (a.Active != b.Active || a.Cell != b.Cell || a.Identity != b.Identity || a.TransientStatus != b.TransientStatus)
                     return false;
             return true;
         }
 
-        public int GetHashCode([DisallowNull] GridData obj) => obj.Occupants.Values.Select((u) => HashCode.Combine(u.Active, u.Cell, u.Identity, u.Health)).Aggregate(seed, (a, b) => mod*a + b);
+        public int GetHashCode([DisallowNull] GridData obj) => obj.Occupants.Values.Aggregate(new HashCode(), (h, o) => {
+            h.Add(o.Active);
+            h.Add(o.Cell);
+            h.Add(o.Identity);
+            h.Add(o.TransientStatus);
+            return h;
+        }).ToHashCode();
     }
 
     private double GetActionValue(SpecifiedAction action, IEnumerable<UnitData> units, IEnumerable<UnitAction> available, int remaining, Dictionary<GridData, double> cache)

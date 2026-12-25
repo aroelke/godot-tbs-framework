@@ -35,7 +35,7 @@ static class DistanceStrategyExtensions
     public static int GetCost(this DistanceStrategy strategy, Vector2I from, Vector2I to, IEnumerable<Vector2I> traversable, UnitData unit) => strategy switch {
         DistanceStrategy.ManhattanDistance   => from.ManhattanDistanceTo(to),
         DistanceStrategy.PathLength          => Path.Empty(traversable, unit.CellCost).Add(from).Add(to).Count - 1,
-        DistanceStrategy.PathLengthNoTerrain => Path.Empty(traversable, (c) => unit.CellCost(c) > unit.Stats.MoveDistance ? int.MaxValue : 1).Add(from).Add(to).Count - 1,
+        DistanceStrategy.PathLengthNoTerrain => Path.Empty(traversable, (c) => unit.CellCost(c) > unit.MoveDistance ? int.MaxValue : 1).Add(from).Add(to).Count - 1,
         DistanceStrategy.PathCost            => unit.PathCost(Path.Empty(unit.Grid.AllCells, unit.CellCost).Add(from).Add(to)),
         _ => throw new ArgumentOutOfRangeException(Enum.GetName(strategy))
     };
