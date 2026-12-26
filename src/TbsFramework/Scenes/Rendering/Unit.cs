@@ -21,8 +21,6 @@ public partial class Unit : GridNode
 
     private readonly NodeCache _cache = null;
     private Army _army = null;
-    private PersistentUnitStatus _persistent = null;
-    private TransientUnitStatus _transient = null;
     private AbstractStats _stats = null;
     private Vector2I _target = GridData.InvalidCell;
 
@@ -84,7 +82,8 @@ public partial class Unit : GridNode
             UpdateVisuals(@class, UnitData.Faction);
     }
 
-    private void OnStatusUpdated(UnitStatus permanent, UnitStatus transient) => Animations?.UpdateStatus(permanent, transient);
+    private void OnStatusUpdated(UnitStatus persistent, UnitStatus transient) => Animations?.UpdateStatus(persistent, transient);
+    private void OnStatusUpdated() => OnStatusUpdated(PersistentStatus, TransientStatus);
 
     public UnitData UnitData { get; init; } = new();
     public override GridObjectData Data => UnitData;
@@ -104,30 +103,22 @@ public partial class Unit : GridNode
 
     [Export] public AbstractStats Stats = null;
 
-    [Export] public PersistentUnitStatus PersistentStatus
-    {
-        get => _persistent;
-        set
-        {
-            _persistent = value;
-            if (!Engine.IsEditorHint())
-                UnitData.PersistentStatus = _persistent;
-        }
-    }
+    /// <summary>Persistent part of this unit's status which is shared among all copies of this unit's data created whent it's cloned.</summary>
+    [Export] public PersistentUnitStatus PersistentStatus = null;
 
-    [Export] public TransientUnitStatus TransientStatus
-    {
-        get => _transient;
-        set
-        {
-            _transient = value;
-            if (!Engine.IsEditorHint())
-                UnitData.TransientStatus = _transient;
-        }
-    }
+    /// <summary>
+    /// Transient part of this unit's status which is duplicated whenever it'd data is cloned. When the scene starts, the reference here will be
+    /// cloned to make sure it's unique.
+    /// </summary>
+    [Export] public TransientUnitStatus TransientStatus = null;
 
+    /// <summary>Special terrain modifiers to apply to this unit.</summary>
     [Export] public Godot.Collections.Dictionary<Terrain, int> UniqueTerrainModifiers = [];
 
+    /// <summary>Special move distance modifier to apply to this unit.</summary>
+    [Export] public int Move = -1;
+
+    /// <summary>Behavior to use for making unit-specific choices during CPU action evaluation.</summary>
     [Export] public Behavior Behavior = null;
 
     [ExportGroup("Path Traversal", "Move")]
@@ -189,10 +180,11 @@ public partial class Unit : GridNode
         if (UnitData.Grid is not null)
             GD.PushWarning($"Dying UnitData backing {Name} still thinks it's on the grid.");
 
-        UnitData.AvailabilityUpdated -= OnAvailabilityUpdated;
-        UnitData.FactionUpdated      -= OnFactionUpdated;
-        UnitData.ClassUpdated        -= OnClassUpdated;
-        UnitData.StatusUpdated       -= OnStatusUpdated;
+        UnitData.AvailabilityUpdated      -= OnAvailabilityUpdated;
+        UnitData.FactionUpdated           -= OnFactionUpdated;
+        UnitData.ClassUpdated             -= OnClassUpdated;
+        UnitData.PersistentStatus.Changed -= OnStatusUpdated;
+        UnitData.TransientStatus.Changed  -= OnStatusUpdated;
         UnitData.Renderer = null;
 
         QueueFree();
@@ -220,13 +212,15 @@ public partial class Unit : GridNode
     public override void _Ready()
     {
         base._Ready();
-        UnitData.PersistentStatus = _persistent;
-        UnitData.TransientStatus = _transient.Clone(); // Clone to allow multiple units to have the same transient status reference in editor
 
         if (UnitData.Class is not null)
             UpdateVisuals(UnitData.Class, UnitData.Faction);
         if (!Engine.IsEditorHint())
         {
+            UnitData.PersistentStatus = PersistentStatus;
+            UnitData.TransientStatus = TransientStatus.Clone(); // Clone to allow multiple units to have the same transient status reference in editor
+            UnitData.TransientStatus.Initialize(UnitData.PersistentStatus);
+
             UnitData.Behavior = Behavior;
             UnitData.Renderer = this;
             UnitData.Identity = Identity ??= new();
@@ -239,13 +233,15 @@ public partial class Unit : GridNode
             MotionBox.Size = Size;
             SetProcess(false);
 
-            UnitData.UniqueTerrainModifiers = new(UniqueTerrainModifiers);
+            UnitData.TerrainCosts = new(UniqueTerrainModifiers);
+            UnitData.Move = Move;
         }
 
-        UnitData.AvailabilityUpdated += OnAvailabilityUpdated;
-        UnitData.FactionUpdated      += OnFactionUpdated;
-        UnitData.ClassUpdated        += OnClassUpdated;
-        UnitData.StatusUpdated       += OnStatusUpdated;
+        UnitData.AvailabilityUpdated      += OnAvailabilityUpdated;
+        UnitData.FactionUpdated           += OnFactionUpdated;
+        UnitData.ClassUpdated             += OnClassUpdated;
+        UnitData.PersistentStatus.Changed += OnStatusUpdated;
+        UnitData.TransientStatus.Changed  += OnStatusUpdated;
     }
 
     public override void _Process(double delta)

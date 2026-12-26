@@ -150,15 +150,16 @@ public partial class TankMapAnimations : UnitMapAnimations
         EmitSignal(SignalName.AnimationFinished);
     }
 
-    public override void SetHealthValue(double value)
+    public override void UpdateStatus(UnitStatus permanent, UnitStatus transient)
     {
-        Health10.Visible = value > 9;
-        if (value < 0 || value > 99)
+        double hp = (transient as DemoTransientStatus)?.Health ?? -1;
+        Health10.Visible = hp > 9;
+        if (hp < 0 || hp > 99)
             Health10.FrameCoords = Health1.FrameCoords = QuestionCoords;
         else
         {
-            Health1.FrameCoords = new((int)value % 10, DigitRow);
-            Health10.FrameCoords = new((int)value/10, DigitRow);
+            Health1.FrameCoords = new((int)hp % 10, DigitRow);
+            Health10.FrameCoords = new((int)hp/10, DigitRow);
         }
     }
 
@@ -166,7 +167,6 @@ public partial class TankMapAnimations : UnitMapAnimations
     public override void PlayDone() => PlayAnimation(Vector2.Right, false);
     public override void PlayIdle() => PlayAnimation(Vector2I.Right, true);
     public override void PlaySelected() => PlayAnimation(Vector2I.Right, true);
-    public override void SetHealthMax(double value) {}
 
     public override void CancelAnimation()
     {

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 using TbsFramework.Scenes.Level.Control;
 
@@ -10,11 +11,21 @@ namespace TbsFramework.Scenes.Data;
 [GlobalClass, Tool]
 public abstract partial class PersistentUnitStatus : UnitStatus
 {
-    /// <summary>Derive a complete unit status from this status and the transient status of that unit.</summary>
-    /// <param name="other">Transient status to combine with this one.</param>
-    /// <returns>
-    /// A new status whose properties and property values express the combined persistent and transient statuses
-    /// of a unit.
-    /// </returns>
-    public abstract UnitStatus GetFullStatus(TransientUnitStatus other);
+    /// <summary>
+    /// Compute the final movement range a unit has based on all of its stats, status, class data, and
+    /// special movement value.
+    /// </summary>
+    /// <param name="unit">Unit whose move range is to be calculated.</param>
+    /// <returns>The total cost of cells <paramref name="unit"/> can move through.</returns>
+    public virtual int GetFullMoveDistance(UnitData unit) => unit.Move >= 0 ? unit.Move : MoveDistance + (unit.Class.ClassData?.MoveDistance ?? 0) + unit.TransientStatus.MoveDistance;
+
+    /// <summary>Compute the total cost for a unit to move into a cell.</summary>
+    /// <param name="cell">Cell to move into.</param>
+    /// <param name="unit">Unit to compute the cost for.</param>
+    /// <returns>The total cost for <paramref name="unit"/> to move into <paramref name="cell"/>.</returns>
+    public virtual int GetCellCost(Vector2I cell, UnitData unit)
+    {
+        Terrain terrain = unit.Grid.Terrain.TryGetValue(cell, out Terrain t) ? t : unit.Grid.DefaultTerrain;
+        return unit.TerrainCosts.GetValueOrDefault(terrain, terrain.Cost + GetTerrainCostModifier(terrain) + (unit.Class.ClassData?.GetTerrainCostModifier(terrain) ?? 0) + unit.TransientStatus.GetTerrainCostModifier(terrain));
+    }
 }

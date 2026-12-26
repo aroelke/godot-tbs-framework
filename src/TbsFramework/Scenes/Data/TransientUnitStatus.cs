@@ -31,15 +31,11 @@ public abstract partial class TransientUnitStatus : UnitStatus
         }
     }
 
-    /// <summary>Update the values of this transient status to restrict them to be within specified ranges.</summary>
-    /// <param name="ranges">Status that can be used to derive the ranges the values of this status's properties should be in.</param>
-    public abstract void Clamp(UnitStatus ranges);
-
     /// <summary>Create a copy of this status. Changes to the copy will not be reflected in this one and vice versa.</summary>
     /// <returns>A deep copy of this status.</returns>
     /// <remarks>
-    /// This method has a default implementation using <see cref="Resource.Duplicate"/>, but it is recommended to override it for
-    /// reliability and performance.
+    /// This method has a default implementation using <see cref="Resource.Duplicate"/>, but it is recommended to override it
+    /// for reliability and performance.
     /// </remarks>
     public virtual TransientUnitStatus Clone() => (TransientUnitStatus)Duplicate(true);
 }

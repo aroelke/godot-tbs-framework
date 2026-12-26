@@ -6,6 +6,9 @@ using TbsFramework.Extensions;
 using TbsFramework.Scenes.Data;
 using TbsFramework.Scenes.Level.Control;
 
+using static TbsFramework.Demo.DemoPersistentStatus;
+using static TbsFramework.Demo.DemoTransientStatus;
+
 namespace TbsFramework.Demo;
 
 [GlobalClass, Tool]
@@ -14,7 +17,7 @@ public partial class DemoSupportAction : UnitAction
     public static CombatAction CreateSupportAction(UnitData supporter, UnitData recipient) => new(
         supporter, recipient,
         CombatActionType.Support,
-        -Math.Min((supporter.Stats as DemoStats).Healing, (recipient.Stats as DemoStats).Health - recipient.Health),
+        -Math.Min(GetStats(supporter).Healing, GetStats(recipient).Health - GetStatus(recipient).Health),
         true
     );
 
@@ -23,25 +26,21 @@ public partial class DemoSupportAction : UnitAction
         // Get the version of the action's actor on the input grid to avoid updating the wrong grid
         UnitData target = grid.Occupants[action.Target.Cell];
         // Remember that the amount of healing from a healing action is stored as negative damage
-        target.Health -= action.Damage;
+        GetStatus(target).Health -= action.Damage;
     }
 
     public override bool RequiresTarget => true;
 
-    public override bool CanPerform(UnitData unit, Vector2I source) => (unit.Stats as DemoStats).Healing > 0;
-    public override bool CanPerform(UnitData unit, Vector2I source, Vector2I target) => CanPerform(unit, source) && (unit.Stats as DemoStats).SupportRange.Contains(source.ManhattanDistanceTo(target));
+    public override bool CanPerform(UnitData unit, Vector2I source) => GetStats(unit).Healing > 0;
+    public override bool CanPerform(UnitData unit, Vector2I source, Vector2I target) => CanPerform(unit, source) && GetStats(unit).SupportRange.Contains(source.ManhattanDistanceTo(target));
     public override IEnumerable<Vector2I> GetTargetCells(UnitData unit, Vector2I cell) =>
-        unit.Grid.GetCellsInRange(cell, (unit.Stats as DemoStats).SupportRange).Where((c) => unit.Grid.Occupants.TryGetValue(c, out UnitData occupant) && unit.Faction.AlliedTo(occupant.Faction));
+        unit.Grid.GetCellsInRange(cell, GetStats(unit).SupportRange).Where((c) => unit.Grid.Occupants.TryGetValue(c, out UnitData occupant) && unit.Faction.AlliedTo(occupant.Faction));
 
-    public override IEnumerable<Vector2I> GetAllTargetCells(UnitData unit, IEnumerable<Vector2I> traversable)
-    {
-        DemoStats stats = unit.Stats as DemoStats;
-        return traversable.SelectMany((c) => unit.Grid.GetCellsInRange(c, stats.SupportRange)).ToHashSet();
-    }
+    public override IEnumerable<Vector2I> GetAllTargetCells(UnitData unit, IEnumerable<Vector2I> traversable) => traversable.SelectMany((c) => unit.Grid.GetCellsInRange(c, GetStats(unit).SupportRange)).ToHashSet();
 
     public override IEnumerable<Vector2I> GetValidTargetCells(UnitData unit, IEnumerable<Vector2I> traversable) =>
         GetAllTargetCells(unit, traversable).Where((c) => unit.Grid.Occupants.TryGetValue(c, out UnitData occupant) && occupant != unit && occupant.Faction.AlliedTo(unit.Faction));
-    public override IEnumerable<Vector2I> GetSourceCells(UnitData unit, Vector2I target) => unit.Grid.GetCellsInRange(target, (unit.Stats as DemoStats).SupportRange);
+    public override IEnumerable<Vector2I> GetSourceCells(UnitData unit, Vector2I target) => unit.Grid.GetCellsInRange(target, GetStats(unit).SupportRange);
 
     public override UnitActionResult Perform(UnitData unit, Vector2I target)
     {
@@ -59,7 +58,7 @@ public partial class DemoSupportAction : UnitAction
 
     public override GridData Simulate(UnitData unit, Vector2I source, Vector2I target)
     {
-        if (!unit.Grid.Occupants.TryGetValue(target, out UnitData occupant))
+        if (!unit.Grid.Occupants.ContainsKey(target))
             throw new ArgumentException($"Cell {target} does not contain a unit to attack");
         GridData copy = unit.Grid.Clone();
         copy.Occupants[unit.Cell].Cell = source;
