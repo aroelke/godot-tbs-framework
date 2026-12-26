@@ -82,8 +82,7 @@ public partial class Unit : GridNode
             UpdateVisuals(@class, UnitData.Faction);
     }
 
-    private void OnStatusUpdated(UnitStatus persistent, UnitStatus transient) => Animations?.UpdateStatus(persistent, transient);
-    private void OnStatusUpdated() => OnStatusUpdated(PersistentStatus, TransientStatus);
+    private void OnStatusUpdated() => Animations?.UpdateStatus(UnitData.PersistentStatus, UnitData.TransientStatus);
 
     public UnitData UnitData { get; init; } = new();
     public override GridObjectData Data => UnitData;
@@ -213,14 +212,14 @@ public partial class Unit : GridNode
     {
         base._Ready();
 
+        UnitData.PersistentStatus = PersistentStatus;
+        UnitData.TransientStatus = TransientStatus.Clone(); // Clone to allow multiple units to have the same transient status reference in editor
+        UnitData.TransientStatus.Initialize(UnitData.PersistentStatus);
+
         if (UnitData.Class is not null)
             UpdateVisuals(UnitData.Class, UnitData.Faction);
         if (!Engine.IsEditorHint())
         {
-            UnitData.PersistentStatus = PersistentStatus;
-            UnitData.TransientStatus = TransientStatus.Clone(); // Clone to allow multiple units to have the same transient status reference in editor
-            UnitData.TransientStatus.Initialize(UnitData.PersistentStatus);
-
             UnitData.Behavior = Behavior;
             UnitData.Renderer = this;
             UnitData.Identity = Identity ??= new();
@@ -235,13 +234,13 @@ public partial class Unit : GridNode
 
             UnitData.TerrainCosts = new(UniqueTerrainModifiers);
             UnitData.Move = Move;
-        }
 
-        UnitData.AvailabilityUpdated      += OnAvailabilityUpdated;
-        UnitData.FactionUpdated           += OnFactionUpdated;
-        UnitData.ClassUpdated             += OnClassUpdated;
-        UnitData.PersistentStatus.Changed += OnStatusUpdated;
-        UnitData.TransientStatus.Changed  += OnStatusUpdated;
+            UnitData.AvailabilityUpdated      += OnAvailabilityUpdated;
+            UnitData.FactionUpdated           += OnFactionUpdated;
+            UnitData.ClassUpdated             += OnClassUpdated;
+            UnitData.PersistentStatus.Changed += OnStatusUpdated;
+            UnitData.TransientStatus.Changed  += OnStatusUpdated;
+        }
     }
 
     public override void _Process(double delta)
