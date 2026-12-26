@@ -1,4 +1,4 @@
-[gd_scene load_steps=93 format=4 uid="uid://dq2q8b0axoftt"]
+[gd_scene load_steps=97 format=4 uid="uid://dq2q8b0axoftt"]
 
 [ext_resource type="PackedScene" uid="uid://p5cw5rndfqun" path="res://src/TbsFramework/Scenes/Level/Events/LevelManager.tscn" id="1_3r8kd"]
 [ext_resource type="Script" uid="uid://c2joupgp3ohcx" path="res://demo/DemoMap.cs" id="1_npakb"]
@@ -28,9 +28,11 @@
 [ext_resource type="AudioStream" uid="uid://bsv4edb1voeu8" path="res://demo/assets/ui/sounds/zone_off.ogg" id="17_fv6cu"]
 [ext_resource type="Resource" uid="uid://chjjd5sn6y2jw" path="res://demo/factions/DemoAllyFaction.tres" id="20_6hgq8"]
 [ext_resource type="PackedScene" uid="uid://ui4hxtcp2cgu" path="res://demo/DemoEventController.tscn" id="24_c7alg"]
+[ext_resource type="Resource" uid="uid://chldaojklod4t" path="res://demo/unit/StatsPlayer.tres" id="26_ls5jp"]
 [ext_resource type="Resource" uid="uid://bemo5afnyy4lq" path="res://demo/unit/stats_player.tres" id="27_u2627"]
 [ext_resource type="Resource" uid="uid://ckhmx42komics" path="res://demo/assets/action_selector.tres" id="28_keg60"]
 [ext_resource type="Resource" uid="uid://b7pxcedeak8w6" path="res://demo/unit/stats_enemy.tres" id="30_keg60"]
+[ext_resource type="Resource" uid="uid://f8ufiwgtt8e6" path="res://demo/unit/StatsEnemy.tres" id="31_061yb"]
 [ext_resource type="PackedScene" uid="uid://dar0v4k4aqvpv" path="res://src/TbsFramework/UI/HUD/CursorHintIcon.tscn" id="34_0sxdy"]
 [ext_resource type="PackedScene" uid="uid://tdcp5jyrdck7" path="res://demo/DemoMapCombatController.tscn" id="34_3j3nk"]
 [ext_resource type="Theme" uid="uid://by6euruicgqv" path="res://demo/assets/ui/ui.tres" id="35_dxofe"]
@@ -47,8 +49,10 @@
 [ext_resource type="Resource" uid="uid://bm5bvc8s4vh6n" path="res://demo/unit/stats_ally.tres" id="39_ls5jp"]
 [ext_resource type="PackedScene" uid="uid://btlhiv0dyhf7o" path="res://src/TbsFramework/UI/HUD/ControlHint.tscn" id="39_mogvl"]
 [ext_resource type="Resource" uid="uid://cmvujupl5c32q" path="res://demo/unit/guard_c_identity.tres" id="41_vhc0u"]
+[ext_resource type="Resource" uid="uid://dy3l5i2bvculr" path="res://demo/unit/StatsBoss.tres" id="42_ttguu"]
 [ext_resource type="Script" uid="uid://dxf4h3581x7o0" path="res://src/TbsFramework/Scenes/Level/Conditions/TurnCondition.cs" id="42_vhc0u"]
 [ext_resource type="Resource" uid="uid://dwhb6qv3wa4qk" path="res://demo/unit/boss_identity.tres" id="44_vhc0u"]
+[ext_resource type="Resource" uid="uid://dymayglvtuttv" path="res://demo/unit/StatsAlly.tres" id="45_20nf1"]
 [ext_resource type="Script" uid="uid://bk5158j6777to" path="res://src/TbsFramework/Scenes/Level/Conditions/UnitsRemainingCondition.cs" id="48_jaaus"]
 [ext_resource type="Script" uid="uid://bt32p357t234i" path="res://src/TbsFramework/Scenes/Level/Conditions/AggregateCondition.cs" id="48_xsbgo"]
 [ext_resource type="PackedScene" uid="uid://c2sogymeaqvpw" path="res://demo/DemoPauseOverlay.tscn" id="49_b5lsw"]
@@ -336,6 +340,7 @@ PathTerrain = 0
 position = Vector2(96, 144)
 Class = ExtResource("12_qidbu")
 Stats = ExtResource("27_u2627")
+PersistentStatus = ExtResource("26_ls5jp")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
 Size = Vector2(16, 16)
@@ -344,6 +349,7 @@ Size = Vector2(16, 16)
 position = Vector2(112, 128)
 Class = ExtResource("12_qidbu")
 Stats = ExtResource("27_u2627")
+PersistentStatus = ExtResource("26_ls5jp")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
 Size = Vector2(16, 16)
@@ -352,6 +358,7 @@ Size = Vector2(16, 16)
 position = Vector2(128, 144)
 Class = ExtResource("12_qidbu")
 Stats = ExtResource("27_u2627")
+PersistentStatus = ExtResource("26_ls5jp")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
 Size = Vector2(16, 16)
@@ -360,6 +367,7 @@ Size = Vector2(16, 16)
 position = Vector2(112, 160)
 Class = ExtResource("12_qidbu")
 Stats = ExtResource("27_u2627")
+PersistentStatus = ExtResource("26_ls5jp")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
 Size = Vector2(16, 16)
@@ -376,6 +384,7 @@ EvaluateWithThreads = false
 [node name="EnemyA" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(128, 208)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_5t6v1")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -384,6 +393,7 @@ Size = Vector2(16, 16)
 [node name="EnemyB" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(144, 208)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_g6g0k")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -392,6 +402,7 @@ Size = Vector2(16, 16)
 [node name="EnemyC" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(160, 208)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_lq1v0")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -400,6 +411,7 @@ Size = Vector2(16, 16)
 [node name="EnemyD" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(176, 208)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_xsbgo")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -408,6 +420,7 @@ Size = Vector2(16, 16)
 [node name="EnemyE" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(144, 80)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_jaaus")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -416,6 +429,7 @@ Size = Vector2(16, 16)
 [node name="EnemyF" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(176, 80)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_dvqlx")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -424,6 +438,7 @@ Size = Vector2(16, 16)
 [node name="EnemyG" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(192, 96)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_3c2io")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -432,6 +447,7 @@ Size = Vector2(16, 16)
 [node name="EnemyH" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(192, 128)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_wn546")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -440,6 +456,7 @@ Size = Vector2(16, 16)
 [node name="GuardA" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(288, 48)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_e4bej")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -449,6 +466,7 @@ Size = Vector2(16, 16)
 position = Vector2(256, 32)
 Identity = ExtResource("37_dvqlx")
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_tsdma")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -458,6 +476,7 @@ Size = Vector2(16, 16)
 position = Vector2(256, 48)
 Identity = ExtResource("41_vhc0u")
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_3d8df")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -466,6 +485,7 @@ Size = Vector2(16, 16)
 [node name="RoyalGuardA" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(288, 192)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_qwei4")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -474,6 +494,7 @@ Size = Vector2(16, 16)
 [node name="RoyalGuardB" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(272, 208)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_uciis")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -482,6 +503,7 @@ Size = Vector2(16, 16)
 [node name="RoyalGuardC" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(256, 192)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_wqwil")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -489,6 +511,7 @@ Size = Vector2(16, 16)
 
 [node name="ReinforcementA" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_clhvn")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -497,6 +520,7 @@ Size = Vector2(16, 16)
 [node name="ReinforcementB" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(32, 0)
 Stats = ExtResource("30_keg60")
+PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_ju3hk")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -516,6 +540,7 @@ position = Vector2(272, 192)
 Identity = ExtResource("44_vhc0u")
 Class = ExtResource("12_qidbu")
 Stats = ExtResource("37_keg60")
+PersistentStatus = ExtResource("42_ttguu")
 Behavior = SubResource("Resource_tcjvv")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")
@@ -533,6 +558,7 @@ MaxSearchDepth = 1
 [node name="Ally" parent="LevelManager/Ally" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(16, 112)
 Stats = ExtResource("39_ls5jp")
+PersistentStatus = ExtResource("45_20nf1")
 Behavior = SubResource("Resource_pkogd")
 MoveSpeed = 320.0
 Grid = NodePath("../../Grid")

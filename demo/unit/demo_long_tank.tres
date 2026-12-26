@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="Class" load_steps=14 format=3 uid="uid://8ni15si3ex81"]
+[gd_resource type="Resource" script_class="Class" load_steps=16 format=3 uid="uid://8ni15si3ex81"]
 
 [ext_resource type="Script" uid="uid://ddlp6kj6iah51" path="res://src/TbsFramework/Scenes/Data/Faction.cs" id="1_6hy2a"]
 [ext_resource type="Script" uid="uid://hpaxa78srpai" path="res://src/TbsFramework/Scenes/Data/Class.cs" id="2_cpej2"]
+[ext_resource type="Script" uid="uid://ccjl7me4m47ty" path="res://demo/unit/DemoClassData.cs" id="2_xjiht"]
 [ext_resource type="Texture2D" uid="uid://danuj6si5bj2r" path="res://demo/assets/map/tiles/long_tank_default.png" id="2_yuvx5"]
 [ext_resource type="Resource" uid="uid://broidqni4h8ak" path="res://demo/factions/DemoPlayerFaction.tres" id="3_pnx3k"]
 [ext_resource type="Texture2D" uid="uid://ladmjmqhdq3b" path="res://demo/assets/map/tiles/long_tank_player.png" id="4_xjiht"]
@@ -14,11 +15,15 @@
 [ext_resource type="Script" uid="uid://d23lpjno16iad" path="res://src/TbsFramework/Scenes/Data/Terrain.cs" id="11_pnx3k"]
 [ext_resource type="Resource" uid="uid://2vm33ur3te17" path="res://demo/assets/terrain/trees.tres" id="12_xjiht"]
 
-[resource]
-script = ExtResource("2_cpej2")
+[sub_resource type="Resource" id="Resource_lne3p"]
+script = ExtResource("2_xjiht")
 TerrainCostModifiers = Dictionary[ExtResource("11_pnx3k"), int]({
 ExtResource("12_xjiht"): -2
 })
+metadata/_custom_type_script = "uid://ccjl7me4m47ty"
+
+[resource]
+script = ExtResource("2_cpej2")
 EditorSprites = Dictionary[ExtResource("1_6hy2a"), Texture2D]({
 ExtResource("3_pnx3k"): ExtResource("4_xjiht"),
 ExtResource("5_lne3p"): ExtResource("6_jgkha"),
@@ -26,6 +31,7 @@ ExtResource("7_ksa23"): ExtResource("8_r6xs2"),
 ExtResource("9_krsmh"): ExtResource("10_tpu0i")
 })
 DefaultEditorSprite = ExtResource("2_yuvx5")
+ClassData = SubResource("Resource_lne3p")
 MapAnimationsPaths = Dictionary[ExtResource("1_6hy2a"), String]({
 ExtResource("3_pnx3k"): "uid://b1mqad8hrxcxd",
 ExtResource("5_lne3p"): "uid://bnfegcerrbgd1",

@@ -77,7 +77,7 @@ public partial class DemoMapCombatController : CombatController
             foreach (CombatAction action in actions)
             {
                 double dmg = 0;
-                DemoTransientStatus status = null;
+                DemoTransientStatus status = (DemoTransientStatus)action.Target.TransientStatus.Clone();
                 _actions.Enqueue((() => _animations[action.Actor].ZIndex = 1, this, null, 0));
                 switch (action.Type)
                 {
@@ -86,8 +86,7 @@ public partial class DemoMapCombatController : CombatController
                     if (action.Hit)
                     {
                         dmg = damage[action.Target] += action.Damage;
-                        status = (DemoTransientStatus)action.Target.TransientStatus;
-                        status.Health = Math.Max(status.Health - dmg, 0);
+                        status.Health = Math.Max(status.Health - action.Damage, 0);
                         _actions.Enqueue((() => _animations[action.Target].UpdateStatus(action.Target.PersistentStatus, status), this, null, 0));
                     }
                     _actions.Enqueue((() => _animations[action.Actor].FinishAttack(), _animations[action.Actor], UnitMapAnimations.SignalName.AnimationFinished, 0));
@@ -95,8 +94,7 @@ public partial class DemoMapCombatController : CombatController
                 case CombatActionType.Support:
                     _actions.Enqueue((() => _animations[action.Actor].BeginSupport(action.Actor.Cell, action.Target.Cell), _animations[action.Actor], UnitMapAnimations.SignalName.AnimationFinished, 0));
                     dmg = damage[action.Target] += action.Damage;
-                    status = (DemoTransientStatus)action.Target.TransientStatus;
-                    status.Health = Math.Max(status.Health - dmg, 0);
+                    status.Health = Math.Min(status.Health - action.Damage, ((DemoPersistentStatus)action.Target.PersistentStatus).Health); // Healing amount is represented as negative damage
                     _actions.Enqueue((() => {
                         _animations[action.Target].UpdateStatus(action.Target.PersistentStatus, status);
                         _animations[action.Actor].FinishSupport();

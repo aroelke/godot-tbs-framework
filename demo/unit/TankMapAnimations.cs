@@ -152,7 +152,7 @@ public partial class TankMapAnimations : UnitMapAnimations
 
     public override void UpdateStatus(UnitStatus permanent, UnitStatus transient)
     {
-        double hp = (transient as DemoTransientStatus)?.Health ?? -1;
+        double hp = ((DemoTransientStatus)transient).Health;
         Health10.Visible = hp > 9;
         if (hp < 0 || hp > 99)
             Health10.FrameCoords = Health1.FrameCoords = QuestionCoords;

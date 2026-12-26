@@ -5,10 +5,5 @@
 
 [resource]
 script = ExtResource("1_e5xfl")
-Health = 10
 Attack = 5
-Accuracy = 100
-Agility = 1
-Move = 5
-AttackRange = PackedInt32Array(1)
 metadata/_custom_type_script = "uid://cdy07gqijlx5a"

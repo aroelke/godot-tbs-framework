@@ -119,9 +119,9 @@ public partial class DemoAttackAction : UnitAction
         copy.Occupants[unit.Cell].Cell = source;
         List<CombatAction> actions = AttackResults(copy.Occupants[source], copy.Occupants[target], true);
         ApplyResults(copy, actions);
-        if (GetStatus(copy.Occupants[source]).Health <= 0)
+        if (copy.Occupants[source].TransientStatus.IsHealthy())
             copy.Occupants[source].Grid = null;
-        if (GetStatus(copy.Occupants[target]).Health <= 0)
+        if (!copy.Occupants[target].TransientStatus.IsHealthy())
             copy.Occupants[target].Grid = null;
         return copy;
     }

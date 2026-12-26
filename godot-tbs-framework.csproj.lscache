@@ -66,6 +66,7 @@ demo/
   DemoAttackAction.cs
   DemoSupportAction.cs
  unit/
+  DemoClassData.cs
   DemoPersistentStatus.cs
   DemoStats.cs
   DemoTransientStatus.cs
