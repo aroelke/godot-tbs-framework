@@ -24,6 +24,10 @@ public abstract partial class UnitStatus : Resource, IEquatable<UnitStatus>
     /// <returns>The modifier for moving onto <paramref name="terrain"/> or 0 if there is no modifier.</returns>
     public abstract int GetTerrainCostModifier(Terrain terrain);
 
+    /// <summary>Create a copy of this status. Changes to the copy will not be reflected in this one and vice versa.</summary>
+    /// <returns>A deep copy of this status.</returns>
+    public abstract UnitStatus Clone();
+
     /// <inheritdoc/>
     /// <remarks>
     /// This method has a default implementation that checks the values of properties using <see cref="GodotObject.GetPropertyList"/>,

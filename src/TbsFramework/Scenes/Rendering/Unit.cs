@@ -210,9 +210,19 @@ public partial class Unit : GridNode
     {
         base._Ready();
 
-        UnitData.PersistentStatus = PersistentStatus;
-        UnitData.TransientStatus = TransientStatus.Clone(); // Clone to allow multiple units to have the same transient status reference in editor
-        UnitData.TransientStatus.Initialize(UnitData.PersistentStatus);
+        if (Engine.IsEditorHint())
+        {
+            // In editor, for convenience, it is allowed to have multiple units assigned the same status resources
+            UnitData.PersistentStatus = PersistentStatus;
+            UnitData.TransientStatus = TransientStatus;
+        }
+        else
+        {
+            // ... but in-game, status resources need to be unique per unit so updates to one don't get reflected in another
+            UnitData.PersistentStatus = (PersistentUnitStatus)PersistentStatus.Clone();
+            UnitData.TransientStatus = (TransientUnitStatus)TransientStatus.Clone();
+            UnitData.TransientStatus.Initialize(UnitData.PersistentStatus);
+        }
 
         if (UnitData.Class is not null)
             UpdateVisuals(UnitData.Class, UnitData.Faction);

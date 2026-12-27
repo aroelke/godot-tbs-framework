@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 using TbsFramework.Scenes.Level.Control;
+using TbsFramework.Scenes.Rendering;
 
 namespace TbsFramework.Scenes.Data;
 
@@ -28,4 +29,13 @@ public abstract partial class PersistentUnitStatus : UnitStatus
         Terrain terrain = unit.Grid.Terrain.TryGetValue(cell, out Terrain t) ? t : unit.Grid.DefaultTerrain;
         return unit.TerrainCosts.GetValueOrDefault(terrain, terrain.Cost + GetTerrainCostModifier(terrain) + (unit.Class.ClassData?.GetTerrainCostModifier(terrain) ?? 0) + unit.TransientStatus.GetTerrainCostModifier(terrain));
     }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// <para>Note that this method is only ever called once, in <see cref="Unit._Ready"/>, to ensure that each unit has a unique status resource.
+    /// Copies made using <see cref="UnitData.Clone"/> will all share the same one.</para>
+    /// <para>This method has a default implementation using <see cref="Resource.DuplicateDeep"/>, but it is recommended to override it
+    /// for reliability and performance.</para>
+    /// </remarks>
+    public override UnitStatus Clone() => (UnitStatus)DuplicateDeep(DeepDuplicateMode.All);
 }

@@ -156,7 +156,7 @@ public class UnitData : GridObjectData
         _faction = original._faction;
         _class = original._class;
         _persistent = original._persistent;
-        _transient = original._transient.Clone();
+        _transient = (TransientUnitStatus)original._transient.Clone();
         Behavior = original.Behavior;
 
         Initialize();

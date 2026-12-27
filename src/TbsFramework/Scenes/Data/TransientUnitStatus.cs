@@ -1,5 +1,6 @@
 using Godot;
 using TbsFramework.Scenes.Level.Control;
+using TbsFramework.Scenes.Rendering;
 
 namespace TbsFramework.Scenes.Data;
 
@@ -31,11 +32,12 @@ public abstract partial class TransientUnitStatus : UnitStatus
         }
     }
 
-    /// <summary>Create a copy of this status. Changes to the copy will not be reflected in this one and vice versa.</summary>
-    /// <returns>A deep copy of this status.</returns>
+    /// <inheritdoc/>
     /// <remarks>
-    /// This method has a default implementation using <see cref="Resource.Duplicate"/>, but it is recommended to override it
-    /// for reliability and performance.
+    /// <para>Note that this method is called in <see cref="Unit._Ready"/> and <see cref="UnitData.Clone"/> because it needs to be unique
+    /// per each unit and copy of each unit created during <see cref="AIController"/> evaluation.</para>
+    /// <para>This method has a default implementation using <see cref="Resource.DuplicateDeep"/>, but it is recommended to override it
+    /// for reliability and performance.</para>
     /// </remarks>
-    public virtual TransientUnitStatus Clone() => (TransientUnitStatus)Duplicate(true);
+    public override UnitStatus Clone() => (UnitStatus)DuplicateDeep(DeepDuplicateMode.All);
 }
