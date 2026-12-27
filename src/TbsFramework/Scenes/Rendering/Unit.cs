@@ -100,8 +100,6 @@ public partial class Unit : GridNode
         set => UnitData.Class = value;
     }
 
-    [Export] public AbstractStats Stats = null;
-
     /// <summary>Persistent part of this unit's status which is shared among all copies of this unit's data created whent it's cloned.</summary>
     [Export] public PersistentUnitStatus PersistentStatus = null;
 

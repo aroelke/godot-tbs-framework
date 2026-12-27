@@ -68,7 +68,6 @@ demo/
  unit/
   DemoClassData.cs
   DemoPersistentStatus.cs
-  DemoStats.cs
   DemoTransientStatus.cs
   LongTankCombatAnimations.cs
   ShortTankCombatAnimations.cs
@@ -297,7 +296,6 @@ test/
   TestEndAction.cs
   TestMapAnimations.cs
   TestPersistentStatus.cs
-  TestStats.cs
   TestSupportAction.cs
   TestTransientStatus.cs
   TestUnperformableAction.cs
