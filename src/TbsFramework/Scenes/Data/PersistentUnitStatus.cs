@@ -12,6 +12,14 @@ namespace TbsFramework.Scenes.Data;
 [GlobalClass, Tool]
 public abstract partial class PersistentUnitStatus : UnitStatus
 {
+    /// <summary>Unique string that allows for referring to a unit in-game across copies made.</summary>
+    /// <remarks>
+    /// Using a reference to a resource saved to disk is cumbersome and doesn't work in the case of status
+    /// resources because they get cloned during <see cref="Unit"/> initialization to ensure uniqueness
+    /// (see <see cref="Clone"/>).
+    /// </remarks>
+    [Export] public StringName Name = "";
+
     /// <summary>
     /// Compute the final movement range a unit has based on all of its stats, status, class data, and
     /// special movement value.

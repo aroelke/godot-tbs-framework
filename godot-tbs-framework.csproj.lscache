@@ -363,6 +363,7 @@ test/
    Rendering/
     Grid/GridTestScene.cs
     HighlightedRegion/HighlightedRegionTestScene.cs
+    Unit/UnitNodeTestScene.cs
 
 [frameworkPacks]
 Microsoft.NETCore.App.Ref

@@ -6,6 +6,9 @@ using TbsFramework.Nodes;
 using TbsFramework.Scenes.Data;
 using TbsFramework.Scenes.Level;
 using TbsFramework.Scenes.Level.Control.Evaluation;
+using System.Collections.Generic;
+using TbsFramework.Extensions;
+using System.Linq;
 
 namespace TbsFramework.Scenes.Rendering;
 
@@ -16,8 +19,20 @@ namespace TbsFramework.Scenes.Rendering;
 [GlobalClass, Tool]
 public partial class Unit : GridNode
 {
+    public const string NameCollisionWarning = "Another unit has the same name as this one. Make sure units with specified names have unique names.";
+
     /// <summary>Signal that the unit is done moving along its path.</summary>
     [Signal] public delegate void DoneMovingEventHandler();
+
+    public static StringName GetName(Unit unit)
+    {
+        if (unit.PersistentStatus is not null && unit.PersistentStatus.Name is not null && unit.PersistentStatus.Name != "")
+            return unit.PersistentStatus.Name;
+        else if (unit.GetParentOrNull<Army>() is not null)
+            return $"{unit.GetParentOrNull<Army>().Name}/{unit.Name}";
+        else
+            return new(unit.GetPath());
+    }
 
     private readonly NodeCache _cache = null;
     private Army _army = null;
@@ -221,6 +236,9 @@ public partial class Unit : GridNode
             // ... but in-game, status resources need to be unique per unit so updates to one don't get reflected in another
             UnitData.PersistentStatus = (PersistentUnitStatus)PersistentStatus.Clone();
             UnitData.TransientStatus = (TransientUnitStatus)TransientStatus.Clone();
+
+            if (UnitData.PersistentStatus.Name is null || UnitData.PersistentStatus.Name == "")
+                UnitData.PersistentStatus.Name = GetName(this);
             UnitData.TransientStatus.Initialize(UnitData.PersistentStatus);
         }
 
@@ -249,6 +267,20 @@ public partial class Unit : GridNode
             UnitData.PersistentStatus.Changed += OnStatusUpdated;
             UnitData.TransientStatus.Changed  += OnStatusUpdated;
         }
+    }
+
+    public override string[] _GetConfigurationWarnings()
+    {
+        List<string> warnings = [.. base._GetConfigurationWarnings() ?? []];
+
+        if (PersistentStatus is not null && PersistentStatus.Name is not null && PersistentStatus.Name != "")
+        {
+            IEnumerable<Unit> units = ((SceneTree)Engine.GetMainLoop()).Root.GetDescendants().OfType<Unit>();
+            if (units.Any((u) => !ReferenceEquals(u, this) && u?.PersistentStatus.Name == PersistentStatus.Name))
+                warnings.Add(NameCollisionWarning);
+        }
+
+        return [..warnings];
     }
 
     public override void _Process(double delta)
