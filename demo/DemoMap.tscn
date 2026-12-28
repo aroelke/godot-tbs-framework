@@ -1,4 +1,4 @@
-[gd_scene load_steps=93 format=4 uid="uid://dq2q8b0axoftt"]
+[gd_scene load_steps=94 format=4 uid="uid://dq2q8b0axoftt"]
 
 [ext_resource type="PackedScene" uid="uid://p5cw5rndfqun" path="res://src/TbsFramework/Scenes/Level/Events/LevelManager.tscn" id="1_3r8kd"]
 [ext_resource type="Script" uid="uid://c2joupgp3ohcx" path="res://demo/DemoMap.cs" id="1_npakb"]
@@ -31,6 +31,7 @@
 [ext_resource type="Resource" uid="uid://chldaojklod4t" path="res://demo/unit/StatsPlayer.tres" id="26_ls5jp"]
 [ext_resource type="Resource" uid="uid://ckhmx42komics" path="res://demo/assets/action_selector.tres" id="28_keg60"]
 [ext_resource type="Resource" uid="uid://f8ufiwgtt8e6" path="res://demo/unit/StatsEnemy.tres" id="31_061yb"]
+[ext_resource type="Script" uid="uid://de4v47rjqpqei" path="res://src/TbsFramework/Scenes/Level/Conditions/CompositeUnitFilter.cs" id="32_u2627"]
 [ext_resource type="PackedScene" uid="uid://dar0v4k4aqvpv" path="res://src/TbsFramework/UI/HUD/CursorHintIcon.tscn" id="34_0sxdy"]
 [ext_resource type="PackedScene" uid="uid://tdcp5jyrdck7" path="res://demo/DemoMapCombatController.tscn" id="34_3j3nk"]
 [ext_resource type="Theme" uid="uid://by6euruicgqv" path="res://demo/assets/ui/ui.tres" id="35_dxofe"]
@@ -38,16 +39,13 @@
 [ext_resource type="Resource" uid="uid://cu80svtcky350" path="res://demo/assets/ui/input/icons/icon_map_mouse.tres" id="35_mogvl"]
 [ext_resource type="Script" uid="uid://xofktishkkvn" path="res://src/TbsFramework/Scenes/Level/Control/Evaluation/StandBehavior.cs" id="36_5t6v1"]
 [ext_resource type="Resource" uid="uid://scrs41kvnxyt" path="res://demo/assets/ui/input/icons/icon_map_keyboard.tres" id="36_npakb"]
-[ext_resource type="Resource" uid="uid://c62ry5b15fx73" path="res://demo/unit/guard_b_identity.tres" id="37_dvqlx"]
 [ext_resource type="Resource" uid="uid://bovrp7fmo4rn5" path="res://demo/assets/ui/input/icons/icon_map_button.tres" id="37_dxofe"]
 [ext_resource type="Script" uid="uid://dkriln2jo7b77" path="res://src/TbsFramework/Scenes/Level/Control/Evaluation/ConditionalBehavior.cs" id="37_lq1v0"]
 [ext_resource type="Script" uid="uid://doahrw4oa84ft" path="res://src/TbsFramework/Scenes/Level/Conditions/InRangeCondition.cs" id="37_xsbgo"]
 [ext_resource type="Resource" uid="uid://3nkmext8ildv" path="res://demo/assets/ui/input/icons/icon_map_axis.tres" id="38_v621i"]
 [ext_resource type="PackedScene" uid="uid://btlhiv0dyhf7o" path="res://src/TbsFramework/UI/HUD/ControlHint.tscn" id="39_mogvl"]
-[ext_resource type="Resource" uid="uid://cmvujupl5c32q" path="res://demo/unit/guard_c_identity.tres" id="41_vhc0u"]
 [ext_resource type="Resource" uid="uid://dy3l5i2bvculr" path="res://demo/unit/StatsBoss.tres" id="42_ttguu"]
 [ext_resource type="Script" uid="uid://dxf4h3581x7o0" path="res://src/TbsFramework/Scenes/Level/Conditions/TurnCondition.cs" id="42_vhc0u"]
-[ext_resource type="Resource" uid="uid://dwhb6qv3wa4qk" path="res://demo/unit/boss_identity.tres" id="44_vhc0u"]
 [ext_resource type="Resource" uid="uid://dymayglvtuttv" path="res://demo/unit/StatsAlly.tres" id="45_20nf1"]
 [ext_resource type="Script" uid="uid://bk5158j6777to" path="res://src/TbsFramework/Scenes/Level/Conditions/UnitsRemainingCondition.cs" id="48_jaaus"]
 [ext_resource type="Script" uid="uid://bt32p357t234i" path="res://src/TbsFramework/Scenes/Level/Conditions/AggregateCondition.cs" id="48_xsbgo"]
@@ -100,9 +98,14 @@ script = ExtResource("36_5t6v1")
 AllowSupport = false
 metadata/_custom_type_script = "uid://xofktishkkvn"
 
+[sub_resource type="Resource" id="Resource_keg60"]
+script = ExtResource("32_u2627")
+Units = [&"Enemy1/GuardB"]
+metadata/_custom_type_script = "uid://de4v47rjqpqei"
+
 [sub_resource type="Resource" id="Resource_nyqoh"]
 script = ExtResource("37_xsbgo")
-SourceUnits = ExtResource("37_dvqlx")
+SourceUnits = SubResource("Resource_keg60")
 Action = ExtResource("4_g6g0k")
 TriggerUnits = ExtResource("6_akw2u")
 metadata/_custom_type_script = "uid://doahrw4oa84ft"
@@ -125,9 +128,14 @@ Condition = SubResource("Resource_nyqoh")
 AllowSupport = false
 metadata/_custom_type_script = "uid://dkriln2jo7b77"
 
+[sub_resource type="Resource" id="Resource_i7a7m"]
+script = ExtResource("32_u2627")
+Units = [&"Enemy1/GuardC"]
+metadata/_custom_type_script = "uid://de4v47rjqpqei"
+
 [sub_resource type="Resource" id="Resource_okd5f"]
 script = ExtResource("37_xsbgo")
-SourceUnits = ExtResource("41_vhc0u")
+SourceUnits = SubResource("Resource_i7a7m")
 Action = ExtResource("4_g6g0k")
 TriggerUnits = ExtResource("6_akw2u")
 metadata/_custom_type_script = "uid://doahrw4oa84ft"
@@ -219,11 +227,18 @@ metadata/_custom_type_script = "uid://xofktishkkvn"
 
 [sub_resource type="Resource" id="Resource_2wk7w"]
 script = ExtResource("48_jaaus")
+TriggerUnits = ExtResource("7_yu7ov")
 Inequality = 4
 metadata/_custom_type_script = "uid://bk5158j6777to"
 
+[sub_resource type="Resource" id="Resource_u2627"]
+script = ExtResource("32_u2627")
+Units = [&"Enemy2/Boss"]
+metadata/_custom_type_script = "uid://de4v47rjqpqei"
+
 [sub_resource type="Resource" id="Resource_dfkcd"]
 script = ExtResource("48_jaaus")
+TriggerUnits = SubResource("Resource_u2627")
 Inequality = 4
 metadata/_custom_type_script = "uid://bk5158j6777to"
 
@@ -246,11 +261,13 @@ metadata/_custom_type_script = "uid://bt32p357t234i"
 
 [sub_resource type="Resource" id="Resource_qevaf"]
 script = ExtResource("48_jaaus")
+TriggerUnits = ExtResource("6_akw2u")
 Inequality = 4
 metadata/_custom_type_script = "uid://bk5158j6777to"
 
 [sub_resource type="Resource" id="Resource_qvain"]
 script = ExtResource("48_jaaus")
+TriggerUnits = ExtResource("20_6hgq8")
 Inequality = 4
 metadata/_custom_type_script = "uid://bk5158j6777to"
 
@@ -447,7 +464,6 @@ Size = Vector2(16, 16)
 
 [node name="GuardB" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(256, 32)
-Identity = ExtResource("37_dvqlx")
 PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_tsdma")
 MoveSpeed = 320.0
@@ -456,7 +472,6 @@ Size = Vector2(16, 16)
 
 [node name="GuardC" parent="LevelManager/Enemy1" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(256, 48)
-Identity = ExtResource("41_vhc0u")
 PersistentStatus = ExtResource("31_061yb")
 Behavior = SubResource("Resource_3d8df")
 MoveSpeed = 320.0
@@ -513,7 +528,6 @@ MaxSearchDepth = 1
 
 [node name="Boss" parent="LevelManager/Enemy2" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(272, 192)
-Identity = ExtResource("44_vhc0u")
 Class = ExtResource("12_qidbu")
 PersistentStatus = ExtResource("42_ttguu")
 Behavior = SubResource("Resource_tcjvv")
