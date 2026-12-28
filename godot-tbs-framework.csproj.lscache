@@ -160,7 +160,6 @@ src/TbsFramework/
    Terrain.cs
    TransientUnitStatus.cs
    UnitData.cs
-   UnitIdentity.cs
    UnitStatus.cs
   Level/
    Conditions/
@@ -311,7 +310,6 @@ test/
      ActionsPerformedCondition/ActionsPerformedConditionTestScene.cs
      AggregateCondition/AggregateConditionTestScene.cs
      AllianceUnitFilter/AllianceUnitFilterTestScene.cs
-     CompositeUnitFilter/CompositeUnitFilterTestScene.cs
      Inequality/InequalityTestScene.cs
      InRangeCondition/InRangeConditionTestScene.cs
      NegativeCondition/NegativeConditionTestScene.cs
