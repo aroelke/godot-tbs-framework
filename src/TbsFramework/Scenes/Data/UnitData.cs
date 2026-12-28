@@ -145,9 +145,6 @@ public class UnitData : GridObjectData
     /// <summary>Reference to the <see cref="Unit"/> rendering the unit's state on the map.</summary>
     public Unit Renderer = null;
 
-    /// <summary>Represents the identity of this unit. See <see cref="DataIdentity{T}"/>.</summary>
-    public UnitIdentity Identity = null;
-
     public UnitData() : base() => Initialize();
 
     private UnitData(UnitData original) : base(original)
@@ -162,7 +159,6 @@ public class UnitData : GridObjectData
         Initialize();
 
         Renderer = original.Renderer;
-        Identity = original.Identity;
     }
 
     /// <summary>Compute the movement cost for this unit to move into a cell.</summary>

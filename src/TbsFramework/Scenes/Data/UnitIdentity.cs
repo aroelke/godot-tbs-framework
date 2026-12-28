@@ -10,5 +10,5 @@ namespace TbsFramework.Scenes.Data;
 [GlobalClass, Tool]
 public partial class UnitIdentity : UnitFilter
 {
-    public override bool IsIncluded(UnitData unit) => unit.Identity == this;
+    public override bool IsIncluded(UnitData unit) => true;
 }
