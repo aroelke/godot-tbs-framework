@@ -28,7 +28,7 @@ public partial class UnitProximityEvaluator : ProximityEvaluator
                 return true;
             return false;
         }
-        return action.Result.Occupants.Values.Where((u) => u != action.Actor && u.Health > 0 && IsIncluded(u)).Select((u) => u.Cell);
+        return action.Result.Occupants.Values.Where((u) => u != action.Actor && u.TransientStatus.IsHealthy() && IsIncluded(u)).Select((u) => u.Cell);
     }
 
     public override void _ValidateProperty(Godot.Collections.Dictionary property)

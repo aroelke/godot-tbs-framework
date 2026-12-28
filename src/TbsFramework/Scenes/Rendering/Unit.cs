@@ -6,6 +6,9 @@ using TbsFramework.Nodes;
 using TbsFramework.Scenes.Data;
 using TbsFramework.Scenes.Level;
 using TbsFramework.Scenes.Level.Control.Evaluation;
+using System.Collections.Generic;
+using TbsFramework.Extensions;
+using System.Linq;
 
 namespace TbsFramework.Scenes.Rendering;
 
@@ -16,8 +19,20 @@ namespace TbsFramework.Scenes.Rendering;
 [GlobalClass, Tool]
 public partial class Unit : GridNode
 {
+    public const string NameCollisionWarning = "Another unit has the same name as this one. Make sure units with specified names have unique names.";
+
     /// <summary>Signal that the unit is done moving along its path.</summary>
     [Signal] public delegate void DoneMovingEventHandler();
+
+    public static StringName GetName(Unit unit)
+    {
+        if (unit.PersistentStatus is not null && unit.PersistentStatus.Name is not null && unit.PersistentStatus.Name != "")
+            return unit.PersistentStatus.Name;
+        else if (unit.GetParentOrNull<Army>() is not null)
+            return $"{unit.GetParentOrNull<Army>().Name}/{unit.Name}";
+        else
+            return new(unit.GetPath());
+    }
 
     private readonly NodeCache _cache = null;
     private Army _army = null;
@@ -48,8 +63,7 @@ public partial class Unit : GridNode
             Animations.Grid = Grid;
             GetNode<PathFollow2D>("Path/Follow").AddChild(Animations);
 
-            Animations.SetHealthMax(UnitData.Stats.MaxHealth);
-            Animations.SetHealthValue(UnitData.Health);
+            Animations.UpdateStatus(UnitData.PersistentStatus, UnitData.TransientStatus);
         }
     }
 
@@ -83,18 +97,10 @@ public partial class Unit : GridNode
             UpdateVisuals(@class, UnitData.Faction);
     }
 
-    private void OnStatsUpdated(AbstractStats stats) => Animations?.SetHealthMax(stats.MaxHealth);
-
-    private void OnHealthUpdated(double _, double hp) => Animations?.SetHealthValue(hp);
+    private void OnStatusUpdated() => Animations?.UpdateStatus(UnitData.PersistentStatus, UnitData.TransientStatus);
 
     public UnitData UnitData { get; init; } = new();
     public override GridObjectData Data => UnitData;
-
-    /// <summary>
-    /// Resource representing the identity of this unit. Don't assign this a value in the editor unless it needs to be carried over from another scene
-    /// and/or it needs to be assigned to another object property so that object can refer to this unit.
-    /// </summary>
-    [Export] public UnitIdentity Identity = null;
 
     /// <summary>Class this unit belongs to, defining some of its stats and animations.</summary>
     [Export] public Class Class
@@ -103,19 +109,22 @@ public partial class Unit : GridNode
         set => UnitData.Class = value;
     }
 
-    [Export] public AbstractStats Stats
-    {
-        get => _stats;
-        set
-        {
-            _stats = value;
-            if (!Engine.IsEditorHint())
-                UnitData.Stats = _stats;
-        }
-    }
+    /// <summary>Persistent part of this unit's status which is shared among all copies of this unit's data created whent it's cloned.</summary>
+    [Export] public PersistentUnitStatus PersistentStatus = null;
 
+    /// <summary>
+    /// Transient part of this unit's status which is duplicated whenever it'd data is cloned. When the scene starts, the reference here will be
+    /// cloned to make sure it's unique.
+    /// </summary>
+    [Export] public TransientUnitStatus TransientStatus = null;
+
+    /// <summary>Special terrain modifiers to apply to this unit.</summary>
     [Export] public Godot.Collections.Dictionary<Terrain, int> UniqueTerrainModifiers = [];
 
+    /// <summary>Special move distance modifier to apply to this unit.</summary>
+    [Export] public int Move = -1;
+
+    /// <summary>Behavior to use for making unit-specific choices during CPU action evaluation.</summary>
     [Export] public Behavior Behavior = null;
 
     [ExportGroup("Path Traversal", "Move")]
@@ -177,11 +186,11 @@ public partial class Unit : GridNode
         if (UnitData.Grid is not null)
             GD.PushWarning($"Dying UnitData backing {Name} still thinks it's on the grid.");
 
-        UnitData.AvailabilityUpdated -= OnAvailabilityUpdated;
-        UnitData.FactionUpdated      -= OnFactionUpdated;
-        UnitData.ClassUpdated        -= OnClassUpdated;
-        UnitData.StatsUpdated        -= OnStatsUpdated;
-        UnitData.HealthUpdated       -= OnHealthUpdated;
+        UnitData.AvailabilityUpdated      -= OnAvailabilityUpdated;
+        UnitData.FactionUpdated           -= OnFactionUpdated;
+        UnitData.ClassUpdated             -= OnClassUpdated;
+        UnitData.PersistentStatus.Changed -= OnStatusUpdated;
+        UnitData.TransientStatus.Changed  -= OnStatusUpdated;
         UnitData.Renderer = null;
 
         QueueFree();
@@ -209,7 +218,23 @@ public partial class Unit : GridNode
     public override void _Ready()
     {
         base._Ready();
-        UnitData.Stats = _stats;
+
+        if (Engine.IsEditorHint())
+        {
+            // In editor, for convenience, it is allowed to have multiple units assigned the same status resources
+            UnitData.PersistentStatus = PersistentStatus;
+            UnitData.TransientStatus = TransientStatus;
+        }
+        else
+        {
+            // ... but in-game, status resources need to be unique per unit so updates to one don't get reflected in another
+            UnitData.PersistentStatus = (PersistentUnitStatus)PersistentStatus.Clone();
+            UnitData.TransientStatus = (TransientUnitStatus)TransientStatus.Clone();
+
+            if (UnitData.PersistentStatus.Name is null || UnitData.PersistentStatus.Name == "")
+                UnitData.PersistentStatus.Name = GetName(this);
+            UnitData.TransientStatus.Initialize(UnitData.PersistentStatus);
+        }
 
         if (UnitData.Class is not null)
             UpdateVisuals(UnitData.Class, UnitData.Faction);
@@ -217,7 +242,6 @@ public partial class Unit : GridNode
         {
             UnitData.Behavior = Behavior;
             UnitData.Renderer = this;
-            UnitData.Identity = Identity ??= new();
 
             RemoveChild(EditorSprite);
             EditorSprite.QueueFree();
@@ -227,14 +251,29 @@ public partial class Unit : GridNode
             MotionBox.Size = Size;
             SetProcess(false);
 
-            UnitData.UniqueTerrainModifiers = new(UniqueTerrainModifiers);
+            UnitData.TerrainCosts = new(UniqueTerrainModifiers);
+            UnitData.Move = Move;
+
+            UnitData.AvailabilityUpdated      += OnAvailabilityUpdated;
+            UnitData.FactionUpdated           += OnFactionUpdated;
+            UnitData.ClassUpdated             += OnClassUpdated;
+            UnitData.PersistentStatus.Changed += OnStatusUpdated;
+            UnitData.TransientStatus.Changed  += OnStatusUpdated;
+        }
+    }
+
+    public override string[] _GetConfigurationWarnings()
+    {
+        List<string> warnings = [.. base._GetConfigurationWarnings() ?? []];
+
+        if (PersistentStatus is not null && PersistentStatus.Name is not null && PersistentStatus.Name != "")
+        {
+            IEnumerable<Unit> units = ((SceneTree)Engine.GetMainLoop()).Root.GetDescendants().OfType<Unit>();
+            if (units.Any((u) => !ReferenceEquals(u, this) && u?.PersistentStatus.Name == PersistentStatus.Name))
+                warnings.Add(NameCollisionWarning);
         }
 
-        UnitData.AvailabilityUpdated += OnAvailabilityUpdated;
-        UnitData.FactionUpdated      += OnFactionUpdated;
-        UnitData.ClassUpdated        += OnClassUpdated;
-        UnitData.StatsUpdated        += OnStatsUpdated;
-        UnitData.HealthUpdated       += OnHealthUpdated;
+        return [..warnings];
     }
 
     public override void _Process(double delta)

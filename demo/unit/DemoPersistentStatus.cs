@@ -1,30 +1,13 @@
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using TbsFramework.Scenes.Data;
 
 namespace TbsFramework.Demo;
 
-/// <summary>
-/// Structure defining the stats of an entity, such as a class or character. Can be added together to
-/// create a final stat value for a character from components.
-/// </summary>
 [GlobalClass, Tool]
-public partial class DemoStats : AbstractStats
+public partial class DemoPersistentStatus : PersistentUnitStatus
 {
-    public static DemoStats operator+(DemoStats a, DemoStats b) => new()
-    {
-        Health       = a.Health   + b.Health,
-        Attack       = a.Attack   + b.Attack,
-        Defense      = a.Defense  + b.Defense,
-        Healing      = a.Healing  + b.Healing,
-        Accuracy     = a.Accuracy + b.Accuracy,
-        Evasion      = a.Evasion  + b.Evasion,
-        Agility      = a.Agility  + b.Agility,
-        Move         = a.Move     + b.Move,
-        AttackRange  = [.. a.AttackRange.Concat(b.AttackRange).Distinct().Order()],
-        SupportRange = [.. a.SupportRange.Concat(b.SupportRange).Distinct().Order()]
-    };
+    public static DemoPersistentStatus GetStats(UnitData unit) => (DemoPersistentStatus)unit.PersistentStatus;
 
     /// <summary>Max health stat. Determines the amount of damage a unit can take before being defeated.</summary>
     [Export] public int Health = 10;
@@ -62,8 +45,6 @@ public partial class DemoStats : AbstractStats
     /// <remark>Don't directly change the value of the dictionary elements, as this won't raise <see cref="DemoValuesChanged"/>.</remarks>
     [Export] public Godot.Collections.Dictionary<Terrain, int> TerrainCostModifiers = [];
 
-    public override double MaxHealth => Health;
     public override int MoveDistance => Move;
-
     public override int GetTerrainCostModifier(Terrain terrain) => TerrainCostModifiers.GetValueOrDefault(terrain, 0);
 }

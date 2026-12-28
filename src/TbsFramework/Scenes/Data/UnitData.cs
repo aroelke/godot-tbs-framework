@@ -19,20 +19,12 @@ public class UnitData : GridObjectData
     public event PropertyChangedEventHandler<Faction> FactionUpdated;
     /// <summary>Signals that the unit's class has been changed.</summary>
     public event PropertyChangedEventHandler<Class> ClassUpdated;
-    /// <summary>Signals that the reference to the structure containing the unit's stats has been changed.</summary>
-    public event Action<AbstractStats> StatsUpdated;
-    /// <summary>Signals that the unit's current health value has changed.</summary>
-    public event PropertyChangedEventHandler<double> HealthUpdated
-    {
-        add    => _health.ValueChanged += value;
-        remove => _health.ValueChanged -= value;
-    }
 
     private bool _active = true;
     private Faction _faction = null;
     private Class _class = null;
-    private AbstractStats _stats = null;
-    private readonly ClampedProperty<double> _health = new(0, double.PositiveInfinity);
+    private PersistentUnitStatus _persistent = null;
+    private TransientUnitStatus _transient = null;
 
     private void Initialize()
     {
@@ -54,8 +46,6 @@ public class UnitData : GridObjectData
             }
         };
     }
-
-    private void OnStatValuesChanged(AbstractStats stats) => _health.Maximum = stats.MaxHealth;
 
     /// <summary>Whether or not the unit is available to act.</summary>
     public bool Active
@@ -104,75 +94,77 @@ public class UnitData : GridObjectData
         }
     }
 
-    /// <summary>This unit's stats.</summary>
-    public AbstractStats Stats
+    /// <summary>
+    /// Persistent part of this unit's status which is shared among all copies of this unit created by <see cref="Clone"/>
+    /// Can only be assigned once and never to <c>null</c>.
+    /// </summary>
+    public PersistentUnitStatus PersistentStatus
     {
-        get => _stats;
+        get => _persistent;
         set
         {
-            if (_stats is not null && value is null)
-                throw new ArgumentException($"A unit's stats should never be null.");
-            if (_stats != value)
-            {
-                bool init = _stats is null;
-                if (!init)
-                    _stats.ValuesChanged -= OnStatValuesChanged;
-                _stats = value;
-                _stats.ValuesChanged += OnStatValuesChanged;
-                if (StatsUpdated is not null)
-                    StatsUpdated(_stats);
-                _health.Maximum = _stats.MaxHealth;
-                if (init)
-                    _health.Value = _stats.MaxHealth;
-            }
+            if (_persistent is not null)
+                throw new InvalidOperationException("Persistent status can only be set once");
+            ArgumentNullException.ThrowIfNull(value);
+            _persistent = value;
         }
     }
 
-    /// <summary>This unit's current health. Can't go below 0 or above <see cref="AbstractStats.MaxHealth"/>.</summary>
-    public double Health
+    /// <summary>
+    /// Transient part of this unit's status which is duplicated whenever <see cref="Clone"/> is called. Can only be assigned
+    /// once and never to <c>null</c>. Make sure it is a unique reference not shared by any other unit or duplicates created
+    /// by <see cref="AIController"/> evaluation may not behave properly.
+    /// </summary>
+    public TransientUnitStatus TransientStatus
     {
-        get => _health.Value;
-        set => _health.Value = value;
+        get => _transient;
+        set
+        {
+            if (_transient is not null)
+                throw new InvalidOperationException("Transient status can only be set once");
+            ArgumentNullException.ThrowIfNull(value);
+            _transient = value;
+        }
     }
 
-    /// <summary>The unit's behavior if CPU-controlled. Leave <c>null</c> for player-controlled units.</summary>
+    /// <summary>The unit's behavior if CPU-controlled. Ignored for player-controlled units.</summary>
     public Behavior Behavior = null;
 
-    /// <summary>Additional costs to move onto certain types of terrain for this unit.</summary>
-    public Dictionary<Terrain, int> UniqueTerrainModifiers = [];
+    /// <summary>
+    /// Special movement range for this unit. How this is combined with those specified by status and
+    /// class is up to the implementor of <see cref="PersistentUnitStatus"/>.
+    /// </summary>
+    public int Move = -1;
+
+    /// <summary>
+    /// Special costs to move onto certain types of terrain for this unit. How this is combined with
+    /// class and status terrain costs is up to the implementor of <see cref="PersistentUnitStatus"/>.
+    /// </summary>
+    public Dictionary<Terrain, int> TerrainCosts = [];
 
     /// <summary>Reference to the <see cref="Unit"/> rendering the unit's state on the map.</summary>
     public Unit Renderer = null;
-
-    /// <summary>Represents the identity of this unit. See <see cref="DataIdentity{T}"/>.</summary>
-    public UnitIdentity Identity = null;
 
     public UnitData() : base() => Initialize();
 
     private UnitData(UnitData original) : base(original)
     {
+        _active = original._active;
         _faction = original._faction;
         _class = original._class;
-        _stats = original._stats;
-        _health.Maximum = original._health.Maximum;
-        _health.Value = original._health.Value;
-        _active = original._active;
+        _persistent = original._persistent;
+        _transient = (TransientUnitStatus)original._transient.Clone();
         Behavior = original.Behavior;
 
         Initialize();
 
         Renderer = original.Renderer;
-        Identity = original.Identity;
     }
 
-    public int CellCost(Vector2I cell)
-    {
-        Terrain terrain = Grid.Terrain.TryGetValue(cell, out Terrain t) ? t : Grid.DefaultTerrain;
-        return terrain.Cost +
-            (Class.TerrainCostModifiers.TryGetValue(terrain, out int cc) ? cc : 0) +
-            (UniqueTerrainModifiers.TryGetValue(terrain, out int uc) ? uc : 0) +
-            Stats.GetTerrainCostModifier(terrain);
-    }
+    /// <summary>Compute the movement cost for this unit to move into a cell.</summary>
+    /// <param name="cell">Cell to get the movement cost for.</param>
+    /// <returns>The movement cost for this unit to move into <paramref name="cell"/></returns>
+    public int CellCost(Vector2I cell) => PersistentStatus.GetCellCost(cell, this);
 
     /// <summary>
     /// Calculate the total movement cost of a list of cells on the unit's grid. If the list of cells starts with this unit's cell, the cost of that
@@ -190,7 +182,7 @@ public class UnitData : GridObjectData
     /// path between the starting and ending cells of <paramref name="path"/>.
     /// </summary>
     /// <remarks><b>Note</b>: if the shortest path is still too costly, it's still returned.</remarks>
-    public Path ClampPath(Path path) => PathCost(path) > Stats.MoveDistance ? path.Clear().Add(path[0]).Add(path[^1]) : path;
+    public Path ClampPath(Path path) => PathCost(path) > _persistent.GetFullMoveDistance(this) ? path.Clear().Add(path[0]).Add(path[^1]) : path;
 
     /// <returns><c>true</c> if this unit can move into or through <paramref name="cell"/>, and <c>false</c> otherwise.</returns>
     public bool IsCellTraversable(Vector2I cell) => !Grid.Occupants.TryGetValue(cell, out UnitData unit) || unit.Faction.AlliedTo(Faction);
@@ -198,7 +190,8 @@ public class UnitData : GridObjectData
     /// <returns>The set of cells this unit can move into or through based on terrain and its movement stat.</returns>
     public IEnumerable<Vector2I> GetTraversableCells()
     {
-        int max = 2*(Stats.MoveDistance + 1)*(Stats.MoveDistance + 1) - 2*Stats.MoveDistance - 1;
+        int move = PersistentStatus.GetFullMoveDistance(this);
+        int max = 2*(move + 1)*(move + 1) - 2*move - 1;
 
         Dictionary<Vector2I, int> cells = new(max) {{ Cell, 0 }};
         Queue<Vector2I> potential = new(max);
@@ -211,7 +204,7 @@ public class UnitData : GridObjectData
             foreach (Vector2I neighbor in Grid.GetNeighbors(current))
             {
                 int cost = cells[current] + CellCost(neighbor);
-                if ((!cells.TryGetValue(neighbor, out int c) || c > cost) && IsCellTraversable(neighbor) && cost <= Stats.MoveDistance) // cost to get to cell is within range
+                if ((!cells.TryGetValue(neighbor, out int c) || c > cost) && IsCellTraversable(neighbor) && cost <= move) // cost to get to cell is within range
                 {
                     cells[neighbor] = cost;
                     potential.Enqueue(neighbor);

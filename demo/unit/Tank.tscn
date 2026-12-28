@@ -1,11 +1,24 @@
-[gd_scene load_steps=4 format=3 uid="uid://cb1gfyilefvvj"]
+[gd_scene load_steps=9 format=3 uid="uid://cb1gfyilefvvj"]
 
 [ext_resource type="PackedScene" uid="uid://b0cvutx2lj5uy" path="res://src/TbsFramework/Scenes/Rendering/Unit.tscn" id="1_rxvfq"]
 [ext_resource type="Resource" uid="uid://c54fcxiunl1qa" path="res://demo/unit/demo_short_tank.tres" id="2_t1d0q"]
 [ext_resource type="Texture2D" uid="uid://i8lrbs6m4l51" path="res://demo/assets/map/tiles/short_tank_default.png" id="3_f8pji"]
+[ext_resource type="Script" uid="uid://d23lpjno16iad" path="res://src/TbsFramework/Scenes/Data/Terrain.cs" id="3_ry4jl"]
+[ext_resource type="Script" uid="uid://pevn7dwhrgh2" path="res://demo/unit/DemoPersistentStatus.cs" id="4_jctfe"]
+[ext_resource type="Script" uid="uid://duw3q53bukry4" path="res://demo/unit/DemoTransientStatus.cs" id="5_20m6l"]
+
+[sub_resource type="Resource" id="Resource_ry4jl"]
+script = ExtResource("4_jctfe")
+metadata/_custom_type_script = "uid://pevn7dwhrgh2"
+
+[sub_resource type="Resource" id="Resource_jctfe"]
+script = ExtResource("5_20m6l")
+metadata/_custom_type_script = "uid://duw3q53bukry4"
 
 [node name="Unit" instance=ExtResource("1_rxvfq")]
 Class = ExtResource("2_t1d0q")
+PersistentStatus = SubResource("Resource_ry4jl")
+TransientStatus = SubResource("Resource_jctfe")
 MoveSpeed = 160.0
 
 [node name="EditorSprite" parent="." index="0"]

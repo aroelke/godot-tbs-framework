@@ -32,7 +32,7 @@ public partial class HealthDifferenceEvaluator : ActionEvaluator
     {
         bool IsIncluded(UnitData u)
         {
-            if (!IncludeDefeated && u.Health <= 0)
+            if (!IncludeDefeated && u.TransientStatus.Get("Health").AsDouble() <= 0)
                 return false;
             if (Included?.IsIncluded(u) ?? false)
                 return true;
@@ -42,7 +42,7 @@ public partial class HealthDifferenceEvaluator : ActionEvaluator
         }
 
         // Units could be removed for reasons other than being defeated, so make sure to only try to include ones that are defeated
-        IEnumerable<UnitData> included = [..action.Result.Occupants.Values, ..action.Result.Removed.Where((u) => u.Health <= 0)];
+        IEnumerable<UnitData> included = [..action.Result.Occupants.Values, ..action.Result.Removed.Where((u) => !u.TransientStatus.IsHealthy())];
         included = included.Where(IsIncluded);
 
         if (!included.Any())
@@ -50,8 +50,9 @@ public partial class HealthDifferenceEvaluator : ActionEvaluator
         else
         {
             if (TakeLargest > 0 && included.Count() > TakeLargest)
-                included = included.OrderByDescending((u) => u.Stats.MaxHealth - u.Health).Take(TakeLargest);
-            return included.Sum((u) => u.Stats.MaxHealth - u.Health)/included.Sum((u) => u.Stats.MaxHealth);
+                included = included.OrderByDescending((u) => u.PersistentStatus.Get("Health").AsDouble() - u.TransientStatus.Get("Health").AsDouble()).Take(TakeLargest);
+            double value = included.Sum((u) => u.PersistentStatus.Get("Health").AsDouble() - u.TransientStatus.Get("Health").AsDouble())/included.Sum((u) => u.PersistentStatus.Get("Health").AsDouble());
+            return value;
         }
     }
 }

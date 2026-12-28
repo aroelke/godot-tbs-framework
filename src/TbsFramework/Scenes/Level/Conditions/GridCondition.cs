@@ -15,6 +15,6 @@ public abstract partial class GridCondition : Resource
     /// <returns>
     /// <c>true</c> if <paramref name="grid"/> satisfies the predicate this resource represents, or
     /// <c>false</c> otherwise.
-    /// <returns>
+    /// </returns>
     public abstract bool IsSatisfied(GridData grid);
 }

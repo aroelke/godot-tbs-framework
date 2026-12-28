@@ -26,7 +26,7 @@ public partial class DefeatedUnitsEvaluator : ActionEvaluator
             return false;
         }
         double alive = action.Result.Occupants.Values.Count(IsIncluded);
-        double dead = action.Result.Removed.Count((u) => IsIncluded(u) && u.Health == 0); // Units could be removed for other reasons
+        double dead = action.Result.Removed.Count((u) => IsIncluded(u) && !u.TransientStatus.IsHealthy()); // Units could be removed for other reasons
         return (dead > 0) ? dead/(alive + dead) : 0;
     }
 }

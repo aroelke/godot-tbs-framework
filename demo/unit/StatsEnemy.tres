@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DemoPersistentStatus" load_steps=3 format=3 uid="uid://f8ufiwgtt8e6"]
+
+[ext_resource type="Script" uid="uid://d23lpjno16iad" path="res://src/TbsFramework/Scenes/Data/Terrain.cs" id="1_o74ej"]
+[ext_resource type="Script" uid="uid://pevn7dwhrgh2" path="res://demo/unit/DemoPersistentStatus.cs" id="2_dk1mj"]
+
+[resource]
+script = ExtResource("2_dk1mj")
+Attack = 5
+metadata/_custom_type_script = "uid://pevn7dwhrgh2"
