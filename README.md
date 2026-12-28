@@ -208,14 +208,6 @@ selection when it isn't will cancel the target selection rather than confirm it.
 
 In addition to the above input actions, the built-in UI input actions (`ui_left`, etc.) are used to control context menus. 
 
-### Identities
-`Unit`s in this framework have an `Identity` field that can be used to create a unique reference to that unit that persists across
-copies and can be used to carry information about the unit across scenes. Since `AIController` makes copies of these structures when
-it evaluates actions, these `Identity`s are primarily used to identify units that represent the same objects on different grid copies,
-even after modifying the copies. Additionally, these `Identity`s are implemented using `Resource`s and exposed by the nodes containing
-the object data, which allows them to be saved and then referenced by other objects. For example, constraining a `RegionUnitAction`
-to be only allowed by a specific unit can be done by saving that unit's `Identity` and then adding it to the action's `Allowed` property.
-
 ## Running the Demo
 This project includes a demo that indicates how to set up a simple scene with the framework located in the "demo" directory. To run it,
 open [DemoMap.tscn](demo/DemoMap.tscn) in the editor and click the "run current scene" button. There is no default scene set for this project.
