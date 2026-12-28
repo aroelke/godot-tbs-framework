@@ -19,6 +19,11 @@ namespace TbsFramework.Scenes.Level.Control;
 [Icon("uid://csdm8hrgterwn"), Tool]
 public partial class PlayerController : ArmyController
 {
+    [Signal] public delegate void ActionRangesUpdatedEventHandler(Godot.Collections.Array<Vector2I> traversable, Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> ranges);
+    [Signal] public delegate void AllyTraversableZoneUpdatedEventHandler(Godot.Collections.Array<Vector2I> cells);
+    [Signal] public delegate void LocalDangerZoneUpdatedEventHandler(Godot.Collections.Array<Vector2I> cells);
+    [Signal] public delegate void GlobalDangerZoneUpdatedEventHandler(Godot.Collections.Array<Vector2I> cells);
+
     private static readonly StringName PathTileSetProperty = "PathTileSet";
     private static readonly StringName PathTerrainSetProperty = "PathTerrainSet";
 
@@ -51,10 +56,6 @@ public partial class PlayerController : ArmyController
     private TileMapLayer      MoveLayer           => _cache.GetNodeOrNull<TileMapLayer>("ActionLayers/Move");
     private TileMapLayer      AttackLayer         => _cache.GetNodeOrNull<TileMapLayer>("ActionLayers/Attack");
     private TileMapLayer      SupportLayer        => _cache.GetNodeOrNull<TileMapLayer>("ActionLayers/Heal");
-    private ActionLayers      ZoneLayers          => _cache.GetNode<ActionLayers>("ZoneLayers");
-    private TileMapLayer      AllyTraversableZone => _cache.GetNodeOrNull<TileMapLayer>("ZoneLayers/TraversableZone");
-    private TileMapLayer      LocalDangerZone     => _cache.GetNodeOrNull<TileMapLayer>("ZoneLayers/LocalDangerZone");
-    private TileMapLayer      GlobalDangerZone    => _cache.GetNodeOrNull<TileMapLayer>("ZoneLayers/GlobalDangerZone");
     private TileMapLayer      PathLayer           => _cache.GetNode<TileMapLayer>("PathLayer");
     private Cursor            Cursor              => _cache.GetNodeOrNull<Cursor>("Cursor");
     private Sprite2D          CursorSprite        => _cache.GetNodeOrNull<Sprite2D>("Cursor/Sprite");
@@ -94,8 +95,6 @@ public partial class PlayerController : ArmyController
     private void UpdateActionRangeTileSet(TileSet ts)
     {
         foreach (TileMapLayer layer in ActionLayers.GetChildren().OfType<TileMapLayer>())
-            layer.TileSet = ts;
-        foreach (TileMapLayer layer in ZoneLayers.GetChildren().OfType<TileMapLayer>())
             layer.TileSet = ts;
     }
 
@@ -198,43 +197,8 @@ public partial class PlayerController : ArmyController
     /// <summary>Color to modulate the action ranges with while a unit is selected.</summary>
     [Export] public Color ActionRangeSelectModulate = Colors.White;
 
-    /// <summary>Color to use for highlighting which cells a tracked set of allied units can move to.</summary>
-    [Export, ExportGroup("Action Ranges")] public Color ZoneAllyTraversableColor
-    {
-        get => _ally;
-        set
-        {
-            _ally = value;
-            if (AllyTraversableZone is not null)
-                AllyTraversableZone.Modulate = _ally;
-        }
-    }
-
-    [Export, ExportGroup("Action Ranges")] public UnitAction[] ZoneLocalDangerActions = [];
-
-    /// <summary>Color to use for highlighting which cells a tracked set of enemy units can attack.</summary>
-    [Export, ExportGroup("Action Ranges")] public Color ZoneLocalDangerColor
-    {
-        get => _local;
-        set
-        {
-            _local = value;
-            if (LocalDangerZone is not null)
-                LocalDangerZone.Modulate = _local;
-        }
-    }
-
-    /// <summary>Color to use for highlighting which cells any enemy unit can attack.</summary>
-    [Export, ExportGroup("Action Ranges")] public Color ZoneGlobalDangerColor
-    {
-        get => _global;
-        set
-        {
-            _global = value;
-            if (GlobalDangerZone is not null)
-                GlobalDangerZone.Modulate = _global;
-        }
-    }
+    /// <summary>Actions enemies can perform that determine what ranges to show when danger zones are shown.</summary>
+    [Export] public UnitAction[] ZoneLocalDangerActions = [];
 
     /// <summary>Sound to play when the cursor moves to a new cell.</summary>
     [Export, ExportGroup("Sounds")] public AudioStream CursorMoveSound
@@ -316,19 +280,13 @@ public partial class PlayerController : ArmyController
         IEnumerable<UnitData> allies = _tracked.Where((u) => Faction.AlliedTo(u.Faction));
         IEnumerable<UnitData> enemies = _tracked.Where((u) => !Faction.AlliedTo(u.Faction));
 
-        if (allies.Any())
-            ZoneLayers[AllyTraversableZone.Name] = allies.SelectMany(static (u) => u.GetTraversableCells());
-        else
-            ZoneLayers.Clear(AllyTraversableZone.Name);
-        if (enemies.Any())
-            ZoneLayers[LocalDangerZone.Name] = enemies.SelectMany((u) => ZoneLocalDangerActions.SelectMany((a) => a.GetAllTargetCells(u)));
-        else
-            ZoneLayers.Clear(LocalDangerZone.Name);
-        
+        Callable.From<Godot.Collections.Array<Vector2I>>(EmitSignalAllyTraversableZoneUpdated).CallDeferred(new Godot.Collections.Array<Vector2I>(allies.SelectMany(static (u) => u.GetTraversableCells())));
+        Callable.From<Godot.Collections.Array<Vector2I>>(EmitSignalLocalDangerZoneUpdated).CallDeferred(new Godot.Collections.Array<Vector2I>(enemies.SelectMany((u) => ZoneLocalDangerActions.SelectMany((a) => a.GetAllTargetCells(u)))));
+
         if (_showGlobalDangerZone)
-            ZoneLayers[GlobalDangerZone.Name] = Grid.Data.Occupants.Values.OfType<UnitData>().Where((u) => !Faction.AlliedTo(u)).SelectMany((u) => ZoneLocalDangerActions.SelectMany((a) => a.GetAllTargetCells(u)));
+            Callable.From<Godot.Collections.Array<Vector2I>>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new Godot.Collections.Array<Vector2I>(Grid.Data.Occupants.Values.OfType<UnitData>().Where((u) => !Faction.AlliedTo(u)).SelectMany((u) => ZoneLocalDangerActions.SelectMany((a) => a.GetAllTargetCells(u)))));
         else
-            ZoneLayers.Clear(GlobalDangerZone.Name);
+            Callable.From<Godot.Collections.Array<Vector2I>>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new Godot.Collections.Array<Vector2I>());
     }
 
     /// <returns>The audio player that plays the "zone on" or "zone off" sound depending on <paramref name="on"/>.</returns>
@@ -338,7 +296,6 @@ public partial class PlayerController : ArmyController
     public override void InitializeTurn()
     {
         UpdateDangerZones();
-        ZoneLayers.Visible = true;
 
         IEnumerable<UnitData> units = Faction.GetUnits(Grid.Data);
         Cursor.Data.Cell = units.Any() ? units.First().Cell : Vector2I.Zero;
@@ -362,8 +319,6 @@ public partial class PlayerController : ArmyController
     public override void FinalizeTurn()
     {
         base.FinalizeTurn();
-
-        ZoneLayers.Visible = false;
         Cursor.Halt(hide:true);
         Pointer.StartWaiting(hide:true);
     }
@@ -992,9 +947,6 @@ public partial class PlayerController : ArmyController
         MoveLayer.Modulate           = _move;
         AttackLayer.Modulate         = _attack;
         SupportLayer.Modulate        = _support;
-        AllyTraversableZone.Modulate = _ally;
-        LocalDangerZone.Modulate     = _local;
-        GlobalDangerZone.Modulate    = _global;
 
         if (!Engine.IsEditorHint())
         {

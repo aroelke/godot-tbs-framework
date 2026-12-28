@@ -3,6 +3,7 @@ using Godot;
 using TbsFramework.Extensions;
 using TbsFramework.Scenes.Data;
 using TbsFramework.Scenes.Level.Events;
+using TbsFramework.Scenes.Rendering;
 using TbsFramework.UI.Controls.Device;
 using TbsFramework.UI.HUD;
 
@@ -15,8 +16,14 @@ public partial class DemoMap : Node
 
     [Export] public Texture2D MouseCursor = null;
 
+    [Export] public Faction PlayerFaction = null;
+
     public void OnTurnBegan(int turn, Faction faction)
     {
+        GetNode<HighlightedRegion>("LevelManager/Grid/PlayerAllyTraversable").Visible = faction == PlayerFaction;
+        GetNode<HighlightedRegion>("LevelManager/Grid/PlayerLocalDangerZone").Visible = faction == PlayerFaction;
+        GetNode<HighlightedRegion>("LevelManager/Grid/PlayerGlobalDangerZone").Visible = faction == PlayerFaction;
+
         Label label = GetNode<Label>("CanvasLayer/HUD/Status/TurnLabel");
         label.AddThemeColorOverride("font_color", faction.Color);
         label.Text = $"Turn {turn}: {faction.Name}";

@@ -284,6 +284,7 @@ metadata/_custom_type_script = "uid://bt32p357t234i"
 [node name="DemoMap" type="Node"]
 script = ExtResource("1_npakb")
 MouseCursor = ExtResource("9_6hgq8")
+PlayerFaction = ExtResource("6_akw2u")
 
 [node name="LevelManager" parent="." node_paths=PackedStringArray("StartingArmy") instance=ExtResource("1_3r8kd")]
 AvailableActions = [ExtResource("4_g6g0k"), ExtResource("5_keg60"), ExtResource("6_i7a7m")]
@@ -323,6 +324,30 @@ metadata/_custom_type_script = "uid://d14xmx1jw8opd"
 [node name="Capture" type="TileMapLayer" parent="LevelManager/Grid"]
 modulate = Color(1, 1, 1, 0.39200002)
 tile_map_data = PackedByteArray("AAASAAMAAAABAAUAAAA=")
+tile_set = ExtResource("10_0kgrh")
+script = ExtResource("14_vhc0u")
+"Terrain Set" = 0
+Terrain = "selection"
+metadata/_custom_type_script = "uid://d14xmx1jw8opd"
+
+[node name="PlayerAllyTraversable" type="TileMapLayer" parent="LevelManager/Grid"]
+modulate = Color(0, 0.2509804, 0.5019608, 0.39215687)
+tile_set = ExtResource("10_0kgrh")
+script = ExtResource("14_vhc0u")
+"Terrain Set" = 0
+Terrain = "selection"
+metadata/_custom_type_script = "uid://d14xmx1jw8opd"
+
+[node name="PlayerLocalDangerZone" type="TileMapLayer" parent="LevelManager/Grid"]
+modulate = Color(0.5019608, 0, 0.2509804, 0.39215687)
+tile_set = ExtResource("10_0kgrh")
+script = ExtResource("14_vhc0u")
+"Terrain Set" = 0
+Terrain = "selection"
+metadata/_custom_type_script = "uid://d14xmx1jw8opd"
+
+[node name="PlayerGlobalDangerZone" type="TileMapLayer" parent="LevelManager/Grid"]
+modulate = Color(0, 0, 0, 0.39215687)
 tile_set = ExtResource("10_0kgrh")
 script = ExtResource("14_vhc0u")
 "Terrain Set" = 0
@@ -660,7 +685,10 @@ button_pressed = true
 text = "Use Combat Scene"
 
 [connection signal="child_entered_tree" from="LevelManager/Player" to="LevelManager" method="OnChildEnteredGroup"]
+[connection signal="AllyTraversableZoneUpdated" from="LevelManager/Player/PlayerController" to="LevelManager/Grid/PlayerAllyTraversable" method="SetUsedCells"]
 [connection signal="EnabledInputActionsUpdated" from="LevelManager/Player/PlayerController" to="." method="OnEnabledInputActionsUpdated"]
+[connection signal="GlobalDangerZoneUpdated" from="LevelManager/Player/PlayerController" to="LevelManager/Grid/PlayerGlobalDangerZone" method="SetUsedCells"]
+[connection signal="LocalDangerZoneUpdated" from="LevelManager/Player/PlayerController" to="LevelManager/Grid/PlayerLocalDangerZone" method="SetUsedCells"]
 [connection signal="child_entered_tree" from="LevelManager/Enemy1" to="LevelManager" method="OnChildEnteredGroup"]
 [connection signal="child_entered_tree" from="LevelManager/Enemy2" to="LevelManager" method="OnChildEnteredGroup"]
 [connection signal="child_entered_tree" from="LevelManager/Ally" to="LevelManager" method="OnChildEnteredGroup"]
