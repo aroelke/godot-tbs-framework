@@ -2,6 +2,7 @@ using System.Linq;
 using Godot;
 using TbsFramework.Extensions;
 using TbsFramework.Scenes.Data;
+using TbsFramework.Scenes.Level.Control;
 using TbsFramework.Scenes.Level.Events;
 using TbsFramework.Scenes.Rendering;
 using TbsFramework.UI.Controls.Device;
@@ -44,6 +45,16 @@ public partial class DemoMap : Node
     public void OnPause() => CombatToggle.Visible = true;
 
     public void OnResume() => CombatToggle.Visible = false;
+
+    public void OnPlayerLocalDangerZoneUpdated(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells)
+    {
+        GetNode<HighlightedRegion>("LevelManager/Grid/PlayerLocalDangerZone").SetUsedCells(cells.Values.SelectMany((c) => c).ToHashSet());
+    }
+
+    public void OnPlayerGlobalDangerZoneUpdated(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells)
+    {
+        GetNode<HighlightedRegion>("LevelManager/Grid/PlayerGlobalDangerZone").SetUsedCells(cells.Values.SelectMany((c) => c).ToHashSet());
+    }
 
     public override void _EnterTree()
     {

@@ -21,8 +21,8 @@ public partial class PlayerController : ArmyController
 {
     [Signal] public delegate void ActionRangesUpdatedEventHandler(Godot.Collections.Array<Vector2I> traversable, Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> ranges);
     [Signal] public delegate void AllyTraversableZoneUpdatedEventHandler(Godot.Collections.Array<Vector2I> cells);
-    [Signal] public delegate void LocalDangerZoneUpdatedEventHandler(Godot.Collections.Array<Vector2I> cells);
-    [Signal] public delegate void GlobalDangerZoneUpdatedEventHandler(Godot.Collections.Array<Vector2I> cells);
+    [Signal] public delegate void LocalDangerZoneUpdatedEventHandler(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells);
+    [Signal] public delegate void GlobalDangerZoneUpdatedEventHandler(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells);
 
     private static readonly StringName PathTileSetProperty = "PathTileSet";
     private static readonly StringName PathTerrainSetProperty = "PathTerrainSet";
@@ -281,12 +281,11 @@ public partial class PlayerController : ArmyController
         IEnumerable<UnitData> enemies = _tracked.Where((u) => !Faction.AlliedTo(u.Faction));
 
         Callable.From<Godot.Collections.Array<Vector2I>>(EmitSignalAllyTraversableZoneUpdated).CallDeferred(new Godot.Collections.Array<Vector2I>(allies.SelectMany(static (u) => u.GetTraversableCells())));
-        Callable.From<Godot.Collections.Array<Vector2I>>(EmitSignalLocalDangerZoneUpdated).CallDeferred(new Godot.Collections.Array<Vector2I>(enemies.SelectMany((u) => ZoneLocalDangerActions.SelectMany((a) => a.GetAllTargetCells(u)))));
-
+        Callable.From<Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>>(EmitSignalLocalDangerZoneUpdated).CallDeferred(new Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new Godot.Collections.Array<Vector2I>(enemies.SelectMany(a.GetAllTargetCells)))));
         if (_showGlobalDangerZone)
-            Callable.From<Godot.Collections.Array<Vector2I>>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new Godot.Collections.Array<Vector2I>(Grid.Data.Occupants.Values.OfType<UnitData>().Where((u) => !Faction.AlliedTo(u)).SelectMany((u) => ZoneLocalDangerActions.SelectMany((a) => a.GetAllTargetCells(u)))));
+            Callable.From<Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new Godot.Collections.Array<Vector2I>(Grid.Data.Occupants.Values.Where((u) => !Faction.AlliedTo(u)).SelectMany(a.GetAllTargetCells)))));
         else
-            Callable.From<Godot.Collections.Array<Vector2I>>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new Godot.Collections.Array<Vector2I>());
+            Callable.From<Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>());
     }
 
     /// <returns>The audio player that plays the "zone on" or "zone off" sound depending on <paramref name="on"/>.</returns>
