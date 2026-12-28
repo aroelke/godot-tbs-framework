@@ -83,21 +83,30 @@ tree as a child of an `Army`, the `Army` will automatically set that `Unit`'s `F
 will be the one to take its first turn, but `LevelManager` has a `StartingArmy` property that allows specification of who takes the first
 turn. Subsequent turns follow the order each `Army` in the tree is listed.
 
-Each `Unit` has a [`Class`](src/TbsFramework/Data/Class.cs) property that specifies its appearance on the map and in combat and a `Stats`
-property that specifies its performance in battle. A `Class` is simply a mapping of `Faction` resources onto scenes to use to represent them
-on the map and in combat. A `Unit`'s `Faction` cannot be manually specified; instead, it is determined by the `Army` parent it has.
+#### Units and Stats
+A unit's status is separated into three components: it's "transient" status, its "persistent"
+status, and its class. The transient status must inherit from [`TransientUnitStatus`](src/TbsFramework/Scenes/Data/TransientUnitStatus.cs)
+and specifies the part of a unit's status that could be directly changed by unit actions, such as health or set of conditions. More
+technically, each unit's instance of this status can be duplicated whenever a CPU-controlled army simulates an action in order to select
+a potential action to perform. The persistent status must inherit from
+[`PersistentUnitStatus`](src/TbsFramework/Scenes/Data/PersistentUnitStatus.cs) and specifies
+the part of a unit's status that is not
+changed directly by unit actions, though it can change over the course of a map and influence its actions, such as combat stats or
+other abilities. More technically, each unit's instance of this status will not be duplicated wheenver a CPU-controlled army simulates
+an action in order to select a potential action to perform. Both of the previous status resources must be unique per unit in a
+running game, but the `_Ready` method of `Unit` ensures this by duplicating them. This does not happen in the editor itself, so it's
+okay to use the same instance of a status resource for multiple units. A unit's [`Class`](src/TbsFramework/Scenes/Data/Class.cs)
+specifies the assets used to display the unit on the map and has a `ClassData` property that can be used for additional persistent
+status information that is shared among all units with the same `Class`. This property is never copied by the framework for any
+reason.
 
-Stats are implemented using an `AbstractStats` resource which is abstract; in order to assign it to a `Unit`, a concrete subclass must
-be created first. Most of the information provided by stats is only used in `UnitAction`s, which are also custom, so a Stats class
-need only supply basic data required for determining where a `Unit` can move and for `AIController` to be able to evaluate a grid. This
-includes movement distance, any additional movement cost modifiers applied to `Terrain`s, and a number representing the `Unit`'s maximum
-health.
+Each of the above components inherits from [`UnitStatus`](src/TbsFramework/Scenes/Data/UnitStatus.cs), which only requires
+that they provide information about how the unit can move around the map, including how far it can move and how much it costs
+to move onto each type of terrain. By default, these values are added together to get the final value for a unit, with each
+unit having optional `Move` and `UniqueTerrainModifiers` to override the calculated values, respectively, but the methods can
+be overridden in inheritors of `PersistentUnitStatus` to compute these values in other ways.
 
-`Unit`s, `Stats`, and `Class`es can have customized modifiers to `Terrain` cost. `Class` and `Unit` have dictionary properties mapping different `Terrain`
-types to movement cost values that are added to the corresponding `Terrain`'s base `Cost` property, while `AbstractStats` provides a method for
-getting that information. The result is used to compute the `Unit`'s traversable cells when determining where it can move and to restrict the
-path it can move along when its destination is chosen.
-
+#### CPU Control
 If a `Unit` is part of a CPU-controlled `Army`, its `Behavior` property should be populated to provide the `AIController` information about
 what the unit is allowed to do on its turn. There are three main types of `Behavior`s:
 - [`StandBehavior`](src/TbsFramework/Scenes/Level/Control/Evaluation/StandBehavior.tscn): prevents a unit from moving, but it may
