@@ -78,12 +78,12 @@ public partial class AnalogDigitalConverter : Node
             if (str >= InputMap.ActionGetDeadzone(AnalogAction) && !active)
             {
                 active = true;
-                EmitSignal(SignalName.ActionPressed, new InputEventAction() { Action = DigitalAction, Pressed = true, Strength = 1 });
+                EmitSignalActionPressed(new InputEventAction() { Action = DigitalAction, Pressed = true, Strength = 1 });
             }
             else if (str < InputMap.ActionGetDeadzone(AnalogAction) && active)
             {
                 active = false;
-                EmitSignal(SignalName.ActionReleased, new InputEventAction() { Action = DigitalAction, Pressed = false });
+                EmitSignalActionReleased(new InputEventAction() { Action = DigitalAction, Pressed = false });
             }
         }
     }

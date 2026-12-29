@@ -47,10 +47,10 @@ public partial class ShortTankCombatAnimations : CombatAnimations
         MuzzleFlash.Visible = Bullet.Visible = true;
         PropertyTweener animation = CreateTween().TweenProperty(Bullet, new(Sprite2D.PropertyName.Position), Bullet.Position + Vector2.Right*distance, distance/BulletSpeed);
         animation.Finished += () => {
-            EmitSignal(SignalName.AttackStrike);
-            EmitSignal(SignalName.AnimationFinished);
+            EmitSignalAttackStrike();
+            EmitSignalAnimationFinished();
         };
-        await ToSignal(animation, PropertyTweener.SignalName.Finished);
+        await ToSignal(animation, Tweener.SignalName.Finished);
     }
 
     public void OnMuzzleFlashFinished() => MuzzleFlash.Visible = false;
@@ -74,9 +74,9 @@ public partial class ShortTankCombatAnimations : CombatAnimations
             animation.Finished += () => {
                 Bullet.Visible = false;
                 Bullet.Position = MuzzleFlash.Position;
-                EmitSignal(SignalName.AnimationFinished);
+                EmitSignalAnimationFinished();
             };
-            await ToSignal(animation, PropertyTweener.SignalName.Finished);
+            await ToSignal(animation, Tweener.SignalName.Finished);
         }
     }
 
@@ -84,15 +84,15 @@ public partial class ShortTankCombatAnimations : CombatAnimations
     {
         HitExplosion.Visible = false;
         HitExplosion.Position = _explosion;
-        EmitSignal(SignalName.AnimationFinished);
+        EmitSignalAnimationFinished();
     }
 
     public override async void Die()
     {
         DeathSound.Play();
         PropertyTweener animation = CreateTween().TweenProperty(this, new(PropertyName.Modulate), Colors.Transparent, DeathTime);
-        await ToSignal(animation, PropertyTweener.SignalName.Finished);
-        EmitSignal(SignalName.AnimationFinished);
+        await ToSignal(animation, Tweener.SignalName.Finished);
+        EmitSignalAnimationFinished();
     }
 
     public override void Idle() => throw new NotImplementedException();

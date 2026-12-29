@@ -92,12 +92,12 @@ public partial class TankMapAnimations : UnitMapAnimations
         ShootSound.Play();
         _tween = CreateTween();
         _tween.TweenProperty(Bullet,
-            new(Sprite2D.PropertyName.Position),
+            new(Node2D.PropertyName.Position),
             Grid.PositionOf(target) - Grid.PositionOf(source) + _bulletOrigin,
             Grid.PositionOf(target).DistanceTo(Grid.PositionOf(source))/BulletSpeed
         ).Finished += ResetBullet;
         await ToSignal(_tween, Tween.SignalName.Finished);
-        EmitSignal(SignalName.AnimationFinished);
+        EmitSignalAnimationFinished();
     }
 
     public override async void FinishAttack()
@@ -118,26 +118,26 @@ public partial class TankMapAnimations : UnitMapAnimations
         }
         _source = _target = GridData.InvalidCell;
         _hit = false;
-        EmitSignal(SignalName.AnimationFinished);
+        EmitSignalAnimationFinished();
     }
 
     public override async void BeginSupport(Vector2I source, Vector2I target)
     {
         Heart.Visible = true;
         _tween = CreateTween();
-        _tween.TweenProperty(Heart, new(Sprite2D.PropertyName.Position), Grid.PositionOf(target) - Grid.PositionOf(source), 0.4).SetEase(Tween.EaseType.Out);
+        _tween.TweenProperty(Heart, new(Node2D.PropertyName.Position), Grid.PositionOf(target) - Grid.PositionOf(source), 0.4).SetEase(Tween.EaseType.Out);
         await ToSignal(_tween, Tween.SignalName.Finished);
         HealSound.Play();
-        EmitSignal(SignalName.AnimationFinished);
+        EmitSignalAnimationFinished();
     }
 
     public override async void FinishSupport()
     {
         _tween = CreateTween();
-        _tween.TweenProperty(Heart, new(Sprite2D.PropertyName.Modulate), Colors.Transparent, 0.25);
+        _ = _tween.TweenProperty(Heart, new(CanvasItem.PropertyName.Modulate), Colors.Transparent, 0.25);
         await ToSignal(_tween, Tween.SignalName.Finished);
         ResetHeart();
-        EmitSignal(SignalName.AnimationFinished);
+        EmitSignalAnimationFinished();
     }
 
     public override async void PlayDie()
@@ -145,9 +145,9 @@ public partial class TankMapAnimations : UnitMapAnimations
         PlayIdle();
         DeathSound.Play();
         _tween = CreateTween();
-        _tween.TweenProperty(this, new(PropertyName.Modulate), Colors.Transparent, DeathTime);
+        _tween.TweenProperty(this, new(CanvasItem.PropertyName.Modulate), Colors.Transparent, DeathTime);
         await ToSignal(_tween, Tween.SignalName.Finished);
-        EmitSignal(SignalName.AnimationFinished);
+        EmitSignalAnimationFinished();
     }
 
     public override void UpdateStatus(UnitStatus permanent, UnitStatus transient)

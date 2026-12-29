@@ -21,7 +21,7 @@ public partial class FastForwardComponent : Node
         if (Input.IsActionPressed(InputManager.FastForward))
         {
             Active = true;
-            EmitSignal(SignalName.Accelerate);
+            EmitSignalAccelerate();
         }
     }
 
@@ -31,12 +31,12 @@ public partial class FastForwardComponent : Node
         if (@event.IsActionPressed(InputManager.FastForward))
         {
             Active = true;
-            EmitSignal(SignalName.Accelerate);
+            EmitSignalAccelerate();
         }
         else if (@event.IsActionReleased(InputManager.FastForward))
         {
             Active = false;
-            EmitSignal(SignalName.Decelerate);
+            EmitSignalDecelerate();
         }
     }
 }

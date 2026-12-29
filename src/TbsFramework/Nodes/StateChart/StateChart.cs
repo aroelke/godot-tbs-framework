@@ -63,7 +63,7 @@ public partial class StateChart : Node
                 }
                 if (_eventQ.TryDequeue(out StringName @event))
                 {
-                    EmitSignal(SignalName.EventReceived, @event);
+                    EmitSignalEventReceived(@event);
                     _root.ProcessTransitions(@event, false);
                 }
             }

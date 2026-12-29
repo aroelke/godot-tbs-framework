@@ -138,7 +138,7 @@ public partial class DemoMapCombatController : CombatController
             _canceled = true;
             foreach ((_, UnitMapAnimations animations) in _animations)
                 animations.CancelAnimation();
-            EmitSignal(SignalName.CombatEnded);
+            EmitSignalCombatEnded();
         }
     }
 

@@ -322,12 +322,11 @@ public partial class PlayerController : ArmyController
     {
         UpdateDangerZones();
         IEnumerable<UnitData> units = Faction.GetUnits(Grid.Data);
-        EmitSignal(
-            SignalName.ProgressUpdated,
+        EmitSignalProgressUpdated(
             units.Count(static (u) => !u.Active) + 1, // Add one to account for the unit that just finished
             units.Count(static (u) => u.Active) - 1
         );
-        EmitSignal(SignalName.EnabledInputActionsUpdated, Array.Empty<StringName>());
+        EmitSignalEnabledInputActionsUpdated([]);
     }
 
     public override void FinalizeTurn()
@@ -383,7 +382,7 @@ public partial class PlayerController : ArmyController
         if (@event.IsActionPressed(InputManager.Cancel))
         {
             State.SendEvent(CancelEvent);
-            EmitSignal(SignalName.SelectionCanceled);
+            EmitSignalSelectionCanceled();
         }
 
         if (@event.IsActionPressed(InputManager.ToggleDangerZone))
@@ -429,12 +428,12 @@ public partial class PlayerController : ArmyController
             }
 
             SelectSoundPlayer.Play();
-            EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+            EmitSignalEnabledInputActionsUpdated([
                 InputManager.DigitalMoveUp, InputManager.DigitalMoveDown,
                 InputManager.AnalogMoveUp, InputManager.AnalogMoveDown,
                 InputManager.UiHome, InputManager.UiHome,
                 InputManager.Select, InputManager.UiAccept, InputManager.Cancel
-            });
+            ]);
             ShowMenu(
                 cell,
                 [new("End Turn", () => {
@@ -444,17 +443,17 @@ public partial class PlayerController : ArmyController
                     foreach (UnitData unit in Faction.GetUnits(Grid.Data))
                         unit.Active = false;
                     State.SendEvent(FinishEvent);
-                    EmitSignal(SignalName.TurnFastForward);
+                    EmitSignalTurnFastForward();
                     SelectSoundPlayer.Play();
                 })],
                 Cancel,
-                @finally:() => EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+                @finally:() => EmitSignalEnabledInputActionsUpdated([
                     InputManager.DigitalMoveUp, InputManager.DigitalMoveLeft, InputManager.DigitalMoveRight, InputManager.DigitalMoveDown,
                     InputManager.AnalogMoveUp, InputManager.AnalogMoveLeft, InputManager.AnalogMoveRight, InputManager.AnalogMoveDown,
                     InputManager.Previous, InputManager.Next,
                     InputManager.Select,
                     InputManager.ToggleDangerZone
-                })
+                ])
             );
         }
         else
@@ -462,7 +461,7 @@ public partial class PlayerController : ArmyController
             if (unit.Faction == Faction)
             {
                 State.SendEvent(FinishEvent);
-                EmitSignal(SignalName.UnitSelected, unit.Cell);
+                EmitSignalUnitSelected(unit.Cell);
             }
             else
             {
@@ -478,13 +477,13 @@ public partial class PlayerController : ArmyController
     {
         Cursor.CellSelected += ConfirmCursorSelection;
 
-        EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+        EmitSignalEnabledInputActionsUpdated([
             InputManager.DigitalMoveUp, InputManager.DigitalMoveLeft, InputManager.DigitalMoveRight, InputManager.DigitalMoveDown,
             InputManager.AnalogMoveUp, InputManager.AnalogMoveLeft, InputManager.AnalogMoveRight, InputManager.AnalogMoveDown,
             InputManager.Previous, InputManager.Next,
             InputManager.Select,
             InputManager.ToggleDangerZone
-        });
+        ]);
     }
 
     public void OnSelectInput(InputEvent @event)
@@ -647,21 +646,21 @@ public partial class PlayerController : ArmyController
         if (!_traversable.Contains(cell) && !occupied)
         {
             State.SendEvent(CancelEvent);
-            EmitSignal(SignalName.SelectionCanceled);
+            EmitSignalSelectionCanceled();
         }
         else if (!occupied || occupant == selected)
         {
             State.SendEvent(FinishEvent);
-            EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {InputManager.Skip, InputManager.Accelerate});
-            EmitSignal(SignalName.PathConfirmed, selected.Cell, new CellList(_path));
+            EmitSignalEnabledInputActionsUpdated([InputManager.Skip, InputManager.Accelerate]);
+            EmitSignalPathConfirmed(selected.Cell, [.._path]);
         }
         else if (occupied && _ranges.Any((r) => r.Contains(occupant.Cell)))
         {
             State.SendEvent(FinishEvent);
-            EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {InputManager.Skip, InputManager.Accelerate});
-            EmitSignal(SignalName.UnitCommanded, selected.Cell, _command);
-            EmitSignal(SignalName.TargetChosen, selected.Cell, occupant.Cell);
-            EmitSignal(SignalName.PathConfirmed, selected.Cell, new CellList(_path));
+            EmitSignalEnabledInputActionsUpdated([InputManager.Skip, InputManager.Accelerate]);
+            EmitSignalUnitCommanded(selected.Cell, _command);
+            EmitSignalTargetChosen(selected.Cell, occupant.Cell);
+            EmitSignalPathConfirmed(selected.Cell, [.._path]);
         }
         else
             ErrorSoundPlayer.Play();
@@ -680,12 +679,12 @@ public partial class PlayerController : ArmyController
         Cursor.CellChanged += AddToPath;
         Cursor.CellSelected += ConfirmPathSelection;
 
-        EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+        EmitSignalEnabledInputActionsUpdated([
             InputManager.DigitalMoveUp, InputManager.DigitalMoveLeft, InputManager.DigitalMoveRight, InputManager.DigitalMoveDown,
             InputManager.AnalogMoveUp, InputManager.AnalogMoveLeft, InputManager.AnalogMoveRight, InputManager.AnalogMoveDown,
             InputManager.Select, InputManager.Cancel,
             InputManager.ToggleDangerZone
-        });
+        ]);
     }
 
     public void OnPathCanceled() => CleanUpPath();
@@ -724,11 +723,11 @@ public partial class PlayerController : ArmyController
                     new NamedAction() { Name = c.Name, Action = () => {
                         ActionLayers.Keep(c.Name);
                         State.SendEvent(FinishEvent);
-                        EmitSignal(SignalName.UnitCommanded, source.Cell, c);
+                        EmitSignalUnitCommanded(source.Cell, c);
                     }})];
             ShowMenu(source.Cell, cmds, () => {
                 State.SendEvent(CancelEvent);
-                EmitSignal(SignalName.UnitCommanded, source.Cell, cancel);
+                EmitSignalUnitCommanded(source.Cell, cancel);
                 OnCancel();
             });
         }).CallDeferred();
@@ -736,12 +735,12 @@ public partial class PlayerController : ArmyController
 
     public void OnCommandEntered()
     {
-        EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+        EmitSignalEnabledInputActionsUpdated([
             InputManager.DigitalMoveUp, InputManager.DigitalMoveDown,
             InputManager.AnalogMoveUp, InputManager.AnalogMoveDown,
             InputManager.UiHome, InputManager.UiHome,
             InputManager.Select, InputManager.UiAccept, InputManager.Cancel
-        });
+        ]);
     }
 #endregion
 #region Target Selection
@@ -771,7 +770,7 @@ public partial class PlayerController : ArmyController
         if (Cursor.Data.Cell != Grid.CellOf(Pointer.Position))
         {
             State.SendEvent(CancelEvent);
-            EmitSignal(SignalName.TargetCanceled, selected.Cell);
+            EmitSignalTargetCanceled(selected.Cell);
         }
         else if (Cursor.Grid.Data.Occupants.TryGetValue(cell, out UnitData target))
         {
@@ -779,7 +778,7 @@ public partial class PlayerController : ArmyController
             Pointer.StartWaiting(hide:false);
 
             State.SendEvent(FinishEvent);
-            EmitSignal(SignalName.TargetChosen, selected.Cell, target.Cell);
+            EmitSignalTargetChosen(selected.Cell, target.Cell);
         }
     }
 
@@ -787,13 +786,13 @@ public partial class PlayerController : ArmyController
     {
         Cursor.CellSelected += ConfirmTargetSelection;
 
-        EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+        EmitSignalEnabledInputActionsUpdated([
             InputManager.DigitalMoveUp, InputManager.DigitalMoveLeft, InputManager.DigitalMoveRight, InputManager.DigitalMoveDown,
             InputManager.AnalogMoveUp, InputManager.AnalogMoveLeft, InputManager.AnalogMoveRight, InputManager.AnalogMoveDown,
             InputManager.Previous, InputManager.Next,
             InputManager.Select, InputManager.Cancel,
             InputManager.ToggleDangerZone
-        });
+        ]);
     }
 
     public void OnTargetInput(InputEvent @event)

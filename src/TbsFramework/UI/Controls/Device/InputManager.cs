@@ -145,7 +145,7 @@ public partial class InputManager : Node2D
         {
         case NotificationWMMouseEnter or NotificationVpMouseEnter:
             _lastKnownPointerPosition = null;
-            void SignalEntered() => EmitSignal(SignalName.MouseEntered, GetViewport().GetMousePosition());
+            void SignalEntered() => EmitSignalMouseEntered(GetViewport().GetMousePosition());
             if (GetViewport() is null)
                 Callable.From(SignalEntered).CallDeferred();
             else
@@ -153,7 +153,7 @@ public partial class InputManager : Node2D
             break;
         case NotificationWMMouseExit or NotificationVpMouseExit:
             _lastKnownPointerPosition = GetViewport().GetMousePosition().Clamp(Vector2.Zero, GetViewportRect().Size);
-            EmitSignal(SignalName.MouseExited, _lastKnownPointerPosition.Value);
+            EmitSignalMouseExited(_lastKnownPointerPosition.Value);
             break;
         }
     }

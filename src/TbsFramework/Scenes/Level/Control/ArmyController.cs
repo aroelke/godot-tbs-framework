@@ -129,7 +129,7 @@ public abstract partial class ArmyController : Node
             callables.Clear();
         }
 
-        EmitSignal(SignalName.EnabledInputActionsUpdated, Array.Empty<StringName>());
+        EmitSignalEnabledInputActionsUpdated([]);
     }
 
     public override string[] _GetConfigurationWarnings()

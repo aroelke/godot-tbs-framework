@@ -204,7 +204,7 @@ public partial class Unit : GridNode
             throw new ArgumentException("The first cell in the path must be the unit's cell");
 
         // Assumes the path doesn't start and end on the unit's current cell, which shouldn't happen anyway
-        Data.WhenDoneMoving(path[^1], () => EmitSignal(SignalName.DoneMoving));
+        Data.WhenDoneMoving(path[^1], EmitSignalDoneMoving);
         if (path.Count > 1)
         {
             _target = path[^1];

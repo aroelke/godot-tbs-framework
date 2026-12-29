@@ -175,7 +175,7 @@ public partial class DemoCombatScene : CombatController
         {
             _remaining -= delta;
             if (_remaining <= 0)
-                EmitSignal(SignalName.TimeExpired);
+                EmitSignalTimeExpired();
         }
     }
 }

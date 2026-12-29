@@ -59,7 +59,7 @@ public partial class Pointer : BoundedNode2D
         if (Position != position)
         {
             Position = position;
-            EmitSignal(SignalName.PointerMoved, Position);
+            EmitSignalPointerMoved(Position);
         }
     }
 
@@ -137,7 +137,7 @@ public partial class Pointer : BoundedNode2D
 
         Mouse.Visible = true;
         DeviceManager.EnableSystemMouse = false;
-        EmitSignal(SignalName.FlightStarted, target);
+        EmitSignalFlightStarted(target);
 
         if (_flyer.IsValid())
             _flyer.Kill();
@@ -154,8 +154,8 @@ public partial class Pointer : BoundedNode2D
             duration
         ).Finished += () => {
             ControlState.SendEvent(DoneEvent);
-            EmitSignal(SignalName.PointerMoved, Position);
-            EmitSignal(SignalName.FlightCompleted);
+            EmitSignalPointerMoved(Position);
+            EmitSignalFlightCompleted();
         };
 
         ControlState.SendEvent(WaitEvent);
@@ -255,7 +255,7 @@ public partial class Pointer : BoundedNode2D
             Vector2 acceleration = velocity - (_positions[0] - _positions[1]);
 
             if (velocity.IsZeroApprox() && !acceleration.IsZeroApprox())
-                Callable.From<Vector2>((p) => EmitSignal(SignalName.PointerStopped, p)).CallDeferred(Position);
+                Callable.From<Vector2>(EmitSignalPointerStopped).CallDeferred(Position);
 
             _positions[1] = _positions[0];
             _positions[0] = Position;
