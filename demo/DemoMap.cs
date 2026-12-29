@@ -69,6 +69,14 @@ public partial class DemoMap : Node
         GetNode<HighlightedRegion>("LevelManager/Grid/PlayerGlobalDangerZone").SetUsedCells(cells.Values.SelectMany((c) => c).ToHashSet());
     }
 
+    public void OnPlayerPathUpdated(Godot.Collections.Array<Vector2I> cells)
+    {
+        TileMapLayer path = GetNode<TileMapLayer>("LevelManager/Grid/PlayerPath");
+        path.Clear();
+        if (cells.Count > 1)
+            path.SetCellsTerrainPath(cells, 1, 0);
+    }
+
     public override void _EnterTree()
     {
         base._EnterTree();

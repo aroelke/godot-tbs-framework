@@ -380,6 +380,9 @@ script = ExtResource("14_vhc0u")
 Terrain = "selection"
 metadata/_custom_type_script = "uid://d14xmx1jw8opd"
 
+[node name="PlayerPath" type="TileMapLayer" parent="LevelManager/Grid"]
+tile_set = ExtResource("4_yu7ov")
+
 [node name="Player" parent="LevelManager" instance=ExtResource("5_oeidl")]
 Faction = ExtResource("6_akw2u")
 
@@ -394,10 +397,6 @@ CancelSound = ExtResource("15_1yav4")
 ErrorSound = ExtResource("16_fv6cu")
 ZoneOnSound = ExtResource("16_2ofvg")
 ZoneOffSound = ExtResource("17_fv6cu")
-PathTileSet = ExtResource("4_yu7ov")
-PathTilesSourceId = 1
-PathTerrainSet = 1
-PathTerrain = 0
 
 [node name="PlayerA" parent="LevelManager/Player" node_paths=PackedStringArray("Grid") instance=ExtResource("10_1ger5")]
 position = Vector2(96, 144)
@@ -715,6 +714,7 @@ text = "Use Combat Scene"
 [connection signal="EnabledInputActionsUpdated" from="LevelManager/Player/PlayerController" to="." method="OnEnabledInputActionsUpdated"]
 [connection signal="GlobalDangerZoneUpdated" from="LevelManager/Player/PlayerController" to="." method="OnPlayerGlobalDangerZoneUpdated"]
 [connection signal="LocalDangerZoneUpdated" from="LevelManager/Player/PlayerController" to="." method="OnPlayerLocalDangerZoneUpdated"]
+[connection signal="PathUpdated" from="LevelManager/Player/PlayerController" to="." method="OnPlayerPathUpdated"]
 [connection signal="child_entered_tree" from="LevelManager/Enemy1" to="LevelManager" method="OnChildEnteredGroup"]
 [connection signal="child_entered_tree" from="LevelManager/Enemy2" to="LevelManager" method="OnChildEnteredGroup"]
 [connection signal="child_entered_tree" from="LevelManager/Ally" to="LevelManager" method="OnChildEnteredGroup"]

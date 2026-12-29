@@ -30,6 +30,10 @@ public partial class PlayerController : ArmyController
     /// </param>
     [Signal] public delegate void ActionRangesUpdatedEventHandler(CellList traversable, ActionZones ranges);
 
+    /// <summary>Signals that a unit's movement path has been updated, e.g. to draw it on the map.</summary>
+    /// <param name="cells">List of cells, in order, to draw. Can be empty to signify clearing an existing path.</param>
+    [Signal] public delegate void PathUpdatedEventHandler(CellList cells);
+
     /// <summary>Signals an update to the set of cells indicating where a tracked allied unit can move.</summary>
     [Signal] public delegate void AllyTraversableZoneUpdatedEventHandler(CellList cells);
 
@@ -59,21 +63,11 @@ public partial class PlayerController : ArmyController
     private readonly NodeCache _cache = null;
     private Grid _grid = null;
     private UnitAction[] _actions = null;
-    private TileSet _overlayTiles = null;
-    private TileSet _pathTiles = null;
-    private int _pathTerrainSet = -1, _pathTerrain = -1;
-    private Color _move    = Colors.Blue  with { A = 100f/256f };
-    private Color _attack  = Colors.Red   with { A = 100f/256f };
-    private Color _support = Colors.Green with { A = 100f/256f };
-    private Color _ally    = new(0, 0.25f, 0.5f, 100f/256f);
-    private Color _local   = new(0.5f, 0, 0.25f, 100f/256f);
-    private Color _global  = Colors.Black with { A = 100f/256f };
 
     private UnitData _selected = null, _target = null;
     private Path _path = null;
 
     private StateChart        State               => _cache.GetNode<StateChart>("State");
-    private TileMapLayer      PathLayer           => _cache.GetNode<TileMapLayer>("PathLayer");
     private Cursor            Cursor              => _cache.GetNodeOrNull<Cursor>("Cursor");
     private Sprite2D          CursorSprite        => _cache.GetNodeOrNull<Sprite2D>("Cursor/Sprite");
     private Pointer           Pointer             => _cache.GetNode<Pointer>("Pointer");
@@ -527,16 +521,7 @@ public partial class PlayerController : ArmyController
     private void UpdatePath(Path path)
     {
         _path = path;
-        PathLayer.Clear();
-        if (_path.Count > 1)
-        {
-            PathLayer.SetCellsTerrainPath([.. _path], _pathTerrainSet, PathTerrain);
-            if (PathArrowheadCoordinates.Count != 0)
-            {
-                Vector2I coords = PathArrowheadCoordinates.MaxBy((e) => e.Key.Normalized().Dot((_path[^1] - _path[^2]).Normalized())).Value;
-                PathLayer.SetCell(_path[^1], sourceId:PathTilesSourceId, atlasCoords:coords);
-            }
-        }
+        EmitSignalPathUpdated([.._path]);
     }
 
     private void AddToPath(Vector2I cell)
@@ -613,7 +598,7 @@ public partial class PlayerController : ArmyController
     private void CleanUpPath()
     {
         Cursor.SoftRestriction.Clear();
-        PathLayer.Clear();
+        EmitSignalPathUpdated([]);
         EmitSignalActionRangesUpdated([], []);
     }
 
@@ -773,120 +758,10 @@ public partial class PlayerController : ArmyController
         _selected = null;
     }
 #endregion
-#region Editor
-    public override Godot.Collections.Array<Godot.Collections.Dictionary> _GetPropertyList()
-    {
-        Godot.Collections.Array<Godot.Collections.Dictionary> properties = [.. base._GetPropertyList() ?? []];
-
-        properties.AddRange([
-            new()
-            {
-                ["name"]  = Variant.From("Control Interface/Path"),
-                ["usage"] = Variant.From(PropertyUsageFlags.Group)
-            },
-            new ObjectProperty(
-                PathTileSetProperty,
-                Variant.Type.Object,
-                PropertyHint.ResourceType,
-                $"{nameof(TileSet)}"
-            )
-        ]);
-        if (_pathTiles is not null)
-        {
-            properties.AddRange([
-                new ObjectProperty(
-                    PropertyName.PathTilesSourceId,
-                    Variant.Type.Int,
-                    PropertyHint.Enum,
-                    string.Join(',', Enumerable.Range(0, _pathTiles.GetSourceCount()).Select((i) => $"{_pathTiles.GetSourceId(i)}:{_pathTiles.GetSourceId(i)}"))
-                ),
-                new ObjectProperty(
-                    PathTerrainSetProperty,
-                    Variant.Type.Int,
-                    PropertyHint.Range,
-                    $"0,{_pathTiles.GetTerrainSetsCount() - 1},1"
-                )
-            ]);
-            if (_pathTerrainSet > -1)
-            {
-                properties.Add(new ObjectProperty(
-                    PropertyName.PathTerrain,
-                    Variant.Type.Int,
-                    PropertyHint.Enum,
-                    string.Join(',', Enumerable.Range(0, _pathTiles.GetTerrainsCount(_pathTerrainSet)).Select((i) => {
-                        string name = _pathTiles.GetTerrainName(_pathTerrainSet, i);
-                        if (name is null || name.Length == 0)
-                            return $"<terrain id: {i}>";
-                        else
-                            return name;
-                    }))
-                ));
-            }
-        }
-
-        return properties;
-    }
-
-    public override bool _Set(StringName property, Variant value)
-    {
-        if (property == PathTileSetProperty)
-        {
-            _pathTiles = value.As<TileSet>();
-            NotifyPropertyListChanged();
-            return true;
-        }
-        if (property == PathTerrainSetProperty)
-        {
-            _pathTerrainSet = value.AsInt32();
-            NotifyPropertyListChanged();
-            return true;
-        }
-        return base._Set(property, value);
-    }
-
-    public override Variant _Get(StringName property)
-    {
-        if (property == PathTileSetProperty)
-            return Variant.From(_pathTiles);
-        if (property == PathTerrainSetProperty)
-            return Variant.From(_pathTerrainSet);
-        return base._Get(property);
-    }
-
-    public override bool _PropertyCanRevert(StringName property)
-    {
-        if (property == PathTileSetProperty)
-            return true;
-        if (property == PropertyName.PathTilesSourceId)
-            return true;
-        if (property == PathTerrainSetProperty)
-            return true;
-        return base._PropertyCanRevert(property);
-    }
-
-    public override Variant _PropertyGetRevert(StringName property)
-    {
-        if (property == PathTileSetProperty)
-            return Variant.From<TileSet>(null);
-        if (property == PropertyName.PathTilesSourceId)
-            return -1;
-        if (property == PathTerrainSetProperty)
-            return -1;
-        return base._PropertyGetRevert(property);
-    }
-
-    public override void _ValidateProperty(Godot.Collections.Dictionary property)
-    {
-        base._ValidateProperty(property);
-        if (property["name"].AsStringName() == PropertyName.PathArrowheadCoordinates && _pathTiles is null)
-            property["usage"] = Variant.From(PropertyUsageFlags.None);
-    }
-#endregion
 #region Engine Events
     public override void _EnterTree()
     {
         base._EnterTree();
-
         if (!Engine.IsEditorHint())
             LevelEvents.CameraBoundsUpdated += OnCameraBoundsUpdated;
     }
@@ -894,9 +769,6 @@ public partial class PlayerController : ArmyController
     public override void _Ready()
     {
         base._Ready();
-
-        PathLayer.TileSet = _pathTiles;
-
         if (!Engine.IsEditorHint())
         {
             Callable.From<BoundedNode2D>(LevelEvents.FocusCamera).CallDeferred(Pointer);
@@ -907,7 +779,6 @@ public partial class PlayerController : ArmyController
     public override void _ExitTree()
     {
         base._ExitTree();
-
         if (!Engine.IsEditorHint())
             LevelEvents.CameraBoundsUpdated -= OnCameraBoundsUpdated;
     }

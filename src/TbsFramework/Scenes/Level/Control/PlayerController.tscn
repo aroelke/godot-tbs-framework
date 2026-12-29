@@ -22,8 +22,6 @@ PathTileSet = null
 
 [node name="Cursor" parent="." instance=ExtResource("2_rkggg")]
 
-[node name="PathLayer" type="TileMapLayer" parent="."]
-
 [node name="State" parent="." instance=ExtResource("2_br7d1")]
 Events = [&"select", &"path", &"command", &"target", &"finish", &"cancel", &"wait"]
 
