@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3 uid="uid://drlrlusbfh208"]
+[gd_scene load_steps=12 format=3 uid="uid://drlrlusbfh208"]
 
 [ext_resource type="Script" uid="uid://cjva3220ryesk" path="res://src/TbsFramework/Scenes/Level/Control/PlayerController.cs" id="1_52vsu"]
 [ext_resource type="PackedScene" uid="uid://cr7p08c3td7gg" path="res://src/TbsFramework/Nodes/StateChart/StateChart.tscn" id="2_br7d1"]
@@ -10,29 +10,11 @@
 [ext_resource type="PackedScene" uid="uid://dhytcbhqvrpx0" path="res://src/TbsFramework/Nodes/StateChart/Reactions/InputReaction.tscn" id="6_ntg8o"]
 [ext_resource type="PackedScene" uid="uid://dnfp4qfxs85wh" path="res://src/TbsFramework/Nodes/StateChart/States/HistoryState.tscn" id="13_cu4ve"]
 [ext_resource type="PackedScene" uid="uid://bolt0jtmhdfb8" path="res://src/TbsFramework/Nodes/StateChart/Reactions/Vector2IReaction.tscn" id="14_yh42t"]
-[ext_resource type="PackedScene" uid="uid://brgi7pl8xxduv" path="res://src/TbsFramework/Scenes/Rendering/ActionLayers.tscn" id="15_fsxw4"]
 [ext_resource type="PackedScene" uid="uid://dtrul7dw5r6ly" path="res://src/TbsFramework/Nodes/StateChart/Reactions/Vector2Reaction.tscn" id="16_5nli1"]
 
 [node name="PlayerController" type="Node"]
 script = ExtResource("1_52vsu")
 PathTileSet = null
-
-[node name="ActionLayers" parent="." instance=ExtResource("15_fsxw4")]
-
-[node name="Move" type="TileMapLayer" parent="ActionLayers"]
-modulate = Color(0, 0, 1, 0.390625)
-use_parent_material = true
-navigation_enabled = false
-
-[node name="Attack" type="TileMapLayer" parent="ActionLayers"]
-modulate = Color(1, 0, 0, 0.390625)
-use_parent_material = true
-navigation_enabled = false
-
-[node name="Heal" type="TileMapLayer" parent="ActionLayers"]
-modulate = Color(0, 1, 0, 0.390625)
-use_parent_material = true
-navigation_enabled = false
 
 [node name="UserInterface" type="CanvasLayer" parent="."]
 

@@ -285,6 +285,8 @@ metadata/_custom_type_script = "uid://bt32p357t234i"
 script = ExtResource("1_npakb")
 MouseCursor = ExtResource("9_6hgq8")
 PlayerFaction = ExtResource("6_akw2u")
+AttackAction = ExtResource("4_g6g0k")
+HealAction = ExtResource("5_keg60")
 
 [node name="LevelManager" parent="." node_paths=PackedStringArray("StartingArmy") instance=ExtResource("1_3r8kd")]
 AvailableActions = [ExtResource("4_g6g0k"), ExtResource("5_keg60"), ExtResource("6_i7a7m")]
@@ -330,6 +332,30 @@ script = ExtResource("14_vhc0u")
 Terrain = "selection"
 metadata/_custom_type_script = "uid://d14xmx1jw8opd"
 
+[node name="PlayerMoveRange" type="TileMapLayer" parent="LevelManager/Grid"]
+modulate = Color(0, 0, 1, 0.39215687)
+tile_set = ExtResource("10_0kgrh")
+script = ExtResource("14_vhc0u")
+"Terrain Set" = 0
+Terrain = "selection"
+metadata/_custom_type_script = "uid://d14xmx1jw8opd"
+
+[node name="PlayerAttackRange" type="TileMapLayer" parent="LevelManager/Grid"]
+modulate = Color(1, 0, 0, 0.39215687)
+tile_set = ExtResource("10_0kgrh")
+script = ExtResource("14_vhc0u")
+"Terrain Set" = 0
+Terrain = "selection"
+metadata/_custom_type_script = "uid://d14xmx1jw8opd"
+
+[node name="PlayerHealRange" type="TileMapLayer" parent="LevelManager/Grid"]
+modulate = Color(0, 1, 0, 0.39215687)
+tile_set = ExtResource("10_0kgrh")
+script = ExtResource("14_vhc0u")
+"Terrain Set" = 0
+Terrain = "selection"
+metadata/_custom_type_script = "uid://d14xmx1jw8opd"
+
 [node name="PlayerAllyTraversable" type="TileMapLayer" parent="LevelManager/Grid"]
 modulate = Color(0, 0.2509804, 0.5019608, 0.39215687)
 tile_set = ExtResource("10_0kgrh")
@@ -361,7 +387,6 @@ Faction = ExtResource("6_akw2u")
 CursorSpriteTexture = ExtResource("8_s2xnc")
 CursorSpriteOffset = Vector2(8, 8)
 PointerSpriteTexture = ExtResource("9_6hgq8")
-ActionRangeTileSet = ExtResource("10_0kgrh")
 ZoneLocalDangerActions = [ExtResource("4_g6g0k")]
 CursorMoveSound = ExtResource("11_npakb")
 SelectSound = ExtResource("14_8l58o")
@@ -685,6 +710,7 @@ button_pressed = true
 text = "Use Combat Scene"
 
 [connection signal="child_entered_tree" from="LevelManager/Player" to="LevelManager" method="OnChildEnteredGroup"]
+[connection signal="ActionRangesUpdated" from="LevelManager/Player/PlayerController" to="." method="OnPlayerActionRangesUpdated"]
 [connection signal="AllyTraversableZoneUpdated" from="LevelManager/Player/PlayerController" to="LevelManager/Grid/PlayerAllyTraversable" method="SetUsedCells"]
 [connection signal="EnabledInputActionsUpdated" from="LevelManager/Player/PlayerController" to="." method="OnEnabledInputActionsUpdated"]
 [connection signal="GlobalDangerZoneUpdated" from="LevelManager/Player/PlayerController" to="." method="OnPlayerGlobalDangerZoneUpdated"]

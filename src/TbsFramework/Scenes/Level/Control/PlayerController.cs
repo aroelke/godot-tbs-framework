@@ -22,6 +22,12 @@ namespace TbsFramework.Scenes.Level.Control;
 [Icon("uid://csdm8hrgterwn"), Tool]
 public partial class PlayerController : ArmyController
 {
+    /// <summary>Signals that the cells used for display a selected unit's movement and/or action ranges have been updated.</summary>
+    /// <param name="traversable">Cells the selected unit can move on.</param>
+    /// <param name="ranges">
+    /// Mapping of actions the selected unit can perform onto the cells it can perform them on. If an action range should be cleared, it
+    /// may not be present in the map (as opposed to mapping it to an empty list of cells).
+    /// </param>
     [Signal] public delegate void ActionRangesUpdatedEventHandler(CellList traversable, ActionZones ranges);
 
     /// <summary>Signals an update to the set of cells indicating where a tracked allied unit can move.</summary>
@@ -67,10 +73,6 @@ public partial class PlayerController : ArmyController
     private Path _path = null;
 
     private StateChart        State               => _cache.GetNode<StateChart>("State");
-    private ActionLayers      ActionLayers        => _cache.GetNode<ActionLayers>("ActionLayers");
-    private TileMapLayer      MoveLayer           => _cache.GetNodeOrNull<TileMapLayer>("ActionLayers/Move");
-    private TileMapLayer      AttackLayer         => _cache.GetNodeOrNull<TileMapLayer>("ActionLayers/Attack");
-    private TileMapLayer      SupportLayer        => _cache.GetNodeOrNull<TileMapLayer>("ActionLayers/Heal");
     private TileMapLayer      PathLayer           => _cache.GetNode<TileMapLayer>("PathLayer");
     private Cursor            Cursor              => _cache.GetNodeOrNull<Cursor>("Cursor");
     private Sprite2D          CursorSprite        => _cache.GetNodeOrNull<Sprite2D>("Cursor/Sprite");
@@ -107,12 +109,6 @@ public partial class PlayerController : ArmyController
 
     public PlayerController() : base() { _cache = new(this); }
 #region Exports
-    private void UpdateActionRangeTileSet(TileSet ts)
-    {
-        foreach (TileMapLayer layer in ActionLayers.GetChildren().OfType<TileMapLayer>())
-            layer.TileSet = ts;
-    }
-
     /// <summary>Sprite to use for the grid cursor.</summary>
     [Export, ExportGroup("Control Interface/Input")] public Texture2D CursorSpriteTexture
     {
@@ -162,49 +158,6 @@ public partial class PlayerController : ArmyController
     /// starts and ends. Leave empty if that's not the case.
     /// </summary>
     [Export, ExportGroup("Control Interface/Path")] public Godot.Collections.Dictionary<Vector2, Vector2I> PathArrowheadCoordinates = [];
-
-    /// <summary>Tile set to use for displaying action ranges and danger zones.</summary>
-    [Export, ExportGroup("Action Ranges", "ActionRange")] public TileSet ActionRangeTileSet
-    {
-        get => _overlayTiles;
-        set => UpdateActionRangeTileSet(_overlayTiles = value);
-    }
-
-    /// <summary>Color to use for highlighting which cells a unit can move to.</summary>
-    [Export] public Color ActionRangeMoveColor
-    {
-        get => _move;
-        set
-        {
-            _move = value;
-            if (MoveLayer is not null)
-                MoveLayer.Modulate = _move;
-        }
-    }
-
-    /// <summary>Color to use for highlighting which cells a unit can attack, but not move to.</summary>
-    [Export] public Color ActionRangeAttackColor
-    {
-        get => _attack;
-        set
-        {
-            _attack = value;
-            if (AttackLayer is not null)
-                AttackLayer.Modulate = _attack;
-        }
-    }
-
-    /// <summary>Color to use for highlighting which cells a unit can support, but not move to or attack.</summary>
-    [Export] public Color ActionRangeSupportColor
-    {
-        get => _support;
-        set
-        {
-            _support = value;
-            if (SupportLayer is not null)
-                SupportLayer.Modulate = _support;
-        }
-    }
 
     /// <summary>Color to modulate the action ranges with while hovering over a unit.</summary>
     [Export] public Color ActionRangeHoverModulate = Colors.White with { A = 0.66f };
@@ -406,8 +359,7 @@ public partial class PlayerController : ArmyController
 
         Cursor.Resume();
         Pointer.StopWaiting();
-        ActionLayers.Clear();
-        ActionLayers.Modulate = ActionRangeHoverModulate;
+        EmitSignalActionRangesUpdated([], []);
 
         if (Grid.Data.Contains(Grid.CellOf(Pointer.Position)))
             Cursor.Data.Cell = Grid.CellOf(Pointer.Position);
@@ -518,17 +470,12 @@ public partial class PlayerController : ArmyController
         }
     }
 
-    public void OnSelectCursorCellChanged(Vector2I cell) => ActionLayers.Clear();
+    public void OnSelectCursorCellChanged(Vector2I cell) => EmitSignalActionRangesUpdated([], []);
 
     public void OnSelectCursorCellEntered(Vector2I cell)
     {
         if (Grid.Data.Occupants.TryGetValue(cell, out UnitData unit))
-        {
-            ActionLayers[MoveLayer.Name] = unit.GetTraversableCells();
-            foreach (UnitAction action in _actions)
-                if (action.Name == AttackLayer.Name || action.Name == SupportLayer.Name)
-                    ActionLayers[action.Name] = action.GetAllTargetCells(unit);
-        }
+            EmitSignalActionRangesUpdated([..unit.GetTraversableCells()], new(_actions.ToDictionary((a) => a, (a) => new CellList(a.GetAllTargetCells(unit)))));
     }
 
     public void OnSelectedPointerStopped(Vector2 position) => OnSelectCursorCellEntered(Grid.CellOf(position));
@@ -552,17 +499,14 @@ public partial class PlayerController : ArmyController
 
         void InitializePathSelection()
         {
-            ActionLayers.Modulate = ActionRangeSelectModulate;
             _target = null;
             _selected = unit;
+            _traversable = unit.GetTraversableCells();
 
-            ActionLayers[MoveLayer.Name] = _traversable = unit.GetTraversableCells();
             _actions = actions;
             _ranges = [.. _actions.Select((a) => a.GetValidTargetCells(_selected))];
-            foreach (UnitAction action in _actions)
-                if (action.Name == AttackLayer.Name || action.Name == SupportLayer.Name)
-                    ActionLayers[action.Name] = action.GetAllTargetCells(unit);
-            Cursor.SoftRestriction = [.. _traversable];
+            EmitSignalActionRangesUpdated([.._traversable], new(_actions.ToDictionary((a) => a, (a) => new CellList(a.GetAllTargetCells(unit)))));
+            Cursor.SoftRestriction = [.._traversable];
             UpdatePath(Path.Empty(_traversable, _selected.CellCost).Add(unit.Cell));
         }
         if (Grid.CellOf(Pointer.Position) != unit.Cell)
@@ -670,8 +614,7 @@ public partial class PlayerController : ArmyController
     {
         Cursor.SoftRestriction.Clear();
         PathLayer.Clear();
-        ActionLayers.Clear();
-        ActionLayers.Modulate = ActionRangeHoverModulate;
+        EmitSignalActionRangesUpdated([], []);
     }
 
     public void OnPathEntered()
@@ -710,10 +653,7 @@ public partial class PlayerController : ArmyController
 #region Command Selection
     public override void CommandUnit(UnitData source, UnitAction[] commands, UnitAction cancel)
     {
-        ActionLayers.Clear(MoveLayer.Name);
-        foreach (UnitAction action in commands)
-            if (action.Name == AttackLayer.Name || action.Name == SupportLayer.Name)
-                ActionLayers[action.Name] = action.GetTargetCells(source, source.Cell);
+        EmitSignalActionRangesUpdated([], new(commands.ToDictionary((a) => a, (a) => new CellList(a.GetTargetCells(source, source.Cell)))));
 
         Callable.From(() => {
             State.SendEvent(CommandEvent);
@@ -721,7 +661,7 @@ public partial class PlayerController : ArmyController
             List<NamedAction> cmds = [.. commands.Where((c) =>
                 c.CanPerform(source, source.Cell) && (!c.RequiresTarget || c.GetTargetCells(source, source.Cell).Any())).Select((c) =>
                     new NamedAction() { Name = c.Name, Action = () => {
-                        ActionLayers.Keep(c.Name);
+                        EmitSignalActionRangesUpdated([], new(){ [c] = [..c.GetTargetCells(source, source.Cell)] });
                         State.SendEvent(FinishEvent);
                         EmitSignalUnitCommanded(source.Cell, c);
                     }})];
@@ -820,7 +760,7 @@ public partial class PlayerController : ArmyController
 
     public void OnTargetCompleted()
     {
-        ActionLayers.Clear();
+        EmitSignalActionRangesUpdated([], []);
 
         Pointer.AnalogTracking = true;
         Cursor.HardRestriction = Cursor.HardRestriction.Clear();
@@ -955,11 +895,7 @@ public partial class PlayerController : ArmyController
     {
         base._Ready();
 
-        UpdateActionRangeTileSet(_overlayTiles);
-        PathLayer.TileSet            = _pathTiles;
-        MoveLayer.Modulate           = _move;
-        AttackLayer.Modulate         = _attack;
-        SupportLayer.Modulate        = _support;
+        PathLayer.TileSet = _pathTiles;
 
         if (!Engine.IsEditorHint())
         {

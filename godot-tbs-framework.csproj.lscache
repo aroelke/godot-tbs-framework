@@ -221,7 +221,6 @@ src/TbsFramework/
    CombatController.cs
    namespace.cs
   Rendering/
-   ActionLayers.cs
    Grid.cs
    GridNode.cs
    HighlightedRegion.cs

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using TbsFramework.Extensions;
@@ -13,11 +14,16 @@ namespace TbsFramework.Demo;
 /// <summary>Script for the demo map that controls events outside level progression, suc as UI updates.</summary>
 public partial class DemoMap : Node
 {
-    private CheckBox CombatToggle = null;
+    private HighlightedRegion _move = null, _attack = null, _heal = null;
+    private CheckBox _combatToggle = null;
 
     [Export] public Texture2D MouseCursor = null;
 
     [Export] public Faction PlayerFaction = null;
+
+    [Export] public UnitAction AttackAction = null;
+
+    [Export] public UnitAction HealAction = null;
 
     public void OnTurnBegan(int turn, Faction faction)
     {
@@ -42,9 +48,16 @@ public partial class DemoMap : Node
 
     public void OnCombatSceneToggled(bool enable) => GetNode<LevelManager>("LevelManager").PlayCombatOnMap = !enable;
 
-    public void OnPause() => CombatToggle.Visible = true;
+    public void OnPause() => _combatToggle.Visible = true;
 
-    public void OnResume() => CombatToggle.Visible = false;
+    public void OnResume() => _combatToggle.Visible = false;
+
+    public void OnPlayerActionRangesUpdated(Godot.Collections.Array<Vector2I> traversable, Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> ranges)
+    {
+        _move.SetUsedCells(traversable);
+        _attack.SetUsedCells(ranges.GetValueOrDefault(AttackAction, []).Except(traversable));
+        _heal.SetUsedCells(ranges.GetValueOrDefault(HealAction, []).Except([..traversable, ..ranges.GetValueOrDefault(AttackAction, [])]));
+    }
 
     public void OnPlayerLocalDangerZoneUpdated(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells)
     {
@@ -73,10 +86,15 @@ public partial class DemoMap : Node
     public override void _Ready()
     {
         base._Ready();
+
+        _move = GetNode<HighlightedRegion>("LevelManager/Grid/PlayerMoveRange");
+        _attack = GetNode<HighlightedRegion>("LevelManager/Grid/PlayerAttackRange");
+        _heal = GetNode<HighlightedRegion>("LevelManager/Grid/PlayerHealRange");
+
         if (!Engine.IsEditorHint())
         {
             Input.SetCustomMouseCursor(MouseCursor);
-            OnCombatSceneToggled((CombatToggle = GetNode<CheckBox>("CanvasLayer/PauseOverlay/CombatToggle")).ButtonPressed);
+            OnCombatSceneToggled((_combatToggle = GetNode<CheckBox>("CanvasLayer/PauseOverlay/CombatToggle")).ButtonPressed);
         }
     }
 }
