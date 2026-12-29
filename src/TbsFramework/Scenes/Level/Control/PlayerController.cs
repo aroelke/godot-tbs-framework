@@ -13,16 +13,31 @@ using TbsFramework.Scenes.Rendering;
 using TbsFramework.UI;
 using TbsFramework.UI.Controls.Device;
 
+using ActionZones = Godot.Collections.Dictionary<TbsFramework.Scenes.Level.Control.UnitAction, Godot.Collections.Array<Godot.Vector2I>>;
+using CellList = Godot.Collections.Array<Godot.Vector2I>;
+
 namespace TbsFramework.Scenes.Level.Control;
 
 /// <summary>Controls units based on player input.  Also includes UI elements to facilitate gameplay.</summary>
 [Icon("uid://csdm8hrgterwn"), Tool]
 public partial class PlayerController : ArmyController
 {
-    [Signal] public delegate void ActionRangesUpdatedEventHandler(Godot.Collections.Array<Vector2I> traversable, Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> ranges);
-    [Signal] public delegate void AllyTraversableZoneUpdatedEventHandler(Godot.Collections.Array<Vector2I> cells);
-    [Signal] public delegate void LocalDangerZoneUpdatedEventHandler(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells);
-    [Signal] public delegate void GlobalDangerZoneUpdatedEventHandler(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells);
+    [Signal] public delegate void ActionRangesUpdatedEventHandler(CellList traversable, ActionZones ranges);
+
+    /// <summary>Signals an update to the set of cells indicating where a tracked allied unit can move.</summary>
+    [Signal] public delegate void AllyTraversableZoneUpdatedEventHandler(CellList cells);
+
+    /// <summary>
+    /// Signals an update to the set of cells indicating where a tracked enemy unit can perform the actions
+    /// in <see cref="ZoneLocalDangerActions"/>.
+    /// </summary>
+    [Signal] public delegate void LocalDangerZoneUpdatedEventHandler(ActionZones cells);
+
+    /// <summary>
+    /// Signals an update to the cells indicating where an enemy unit can perform the actions in
+    /// <see cref="ZoneLocalDangerActions"/>.
+    /// </summary>
+    [Signal] public delegate void GlobalDangerZoneUpdatedEventHandler(ActionZones cells);
 
     private static readonly StringName PathTileSetProperty = "PathTileSet";
     private static readonly StringName PathTerrainSetProperty = "PathTerrainSet";
@@ -280,12 +295,12 @@ public partial class PlayerController : ArmyController
         IEnumerable<UnitData> allies = _tracked.Where((u) => Faction.AlliedTo(u.Faction));
         IEnumerable<UnitData> enemies = _tracked.Where((u) => !Faction.AlliedTo(u.Faction));
 
-        Callable.From<Godot.Collections.Array<Vector2I>>(EmitSignalAllyTraversableZoneUpdated).CallDeferred(new Godot.Collections.Array<Vector2I>(allies.SelectMany(static (u) => u.GetTraversableCells())));
-        Callable.From<Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>>(EmitSignalLocalDangerZoneUpdated).CallDeferred(new Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new Godot.Collections.Array<Vector2I>(enemies.SelectMany(a.GetAllTargetCells)))));
+        Callable.From<CellList>(EmitSignalAllyTraversableZoneUpdated).CallDeferred(new CellList(allies.SelectMany(static (u) => u.GetTraversableCells())));
+        Callable.From<ActionZones>(EmitSignalLocalDangerZoneUpdated).CallDeferred(new ActionZones(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new CellList(enemies.SelectMany(a.GetAllTargetCells)))));
         if (_showGlobalDangerZone)
-            Callable.From<Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new Godot.Collections.Array<Vector2I>(Grid.Data.Occupants.Values.Where((u) => !Faction.AlliedTo(u)).SelectMany(a.GetAllTargetCells)))));
+            Callable.From<ActionZones>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new ActionZones(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new CellList(Grid.Data.Occupants.Values.Where((u) => !Faction.AlliedTo(u)).SelectMany(a.GetAllTargetCells)))));
         else
-            Callable.From<Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>>());
+            Callable.From<ActionZones>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new ActionZones());
     }
 
     /// <returns>The audio player that plays the "zone on" or "zone off" sound depending on <paramref name="on"/>.</returns>
@@ -638,7 +653,7 @@ public partial class PlayerController : ArmyController
         {
             State.SendEvent(FinishEvent);
             EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {InputManager.Skip, InputManager.Accelerate});
-            EmitSignal(SignalName.PathConfirmed, selected.Cell, new Godot.Collections.Array<Vector2I>(_path));
+            EmitSignal(SignalName.PathConfirmed, selected.Cell, new CellList(_path));
         }
         else if (occupied && _ranges.Any((r) => r.Contains(occupant.Cell)))
         {
@@ -646,7 +661,7 @@ public partial class PlayerController : ArmyController
             EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {InputManager.Skip, InputManager.Accelerate});
             EmitSignal(SignalName.UnitCommanded, selected.Cell, _command);
             EmitSignal(SignalName.TargetChosen, selected.Cell, occupant.Cell);
-            EmitSignal(SignalName.PathConfirmed, selected.Cell, new Godot.Collections.Array<Vector2I>(_path));
+            EmitSignal(SignalName.PathConfirmed, selected.Cell, new CellList(_path));
         }
         else
             ErrorSoundPlayer.Play();
