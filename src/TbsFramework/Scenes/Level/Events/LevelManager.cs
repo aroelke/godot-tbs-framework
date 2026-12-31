@@ -300,10 +300,8 @@ public partial class LevelManager : Node
     public void OnCommandingCanceled()
     {
         _command = null;
-
         _selected.Cell = _initialCell.Value;
         _initialCell = null;
-
         _target = null;
     }
 #endregion

@@ -6,7 +6,6 @@ using TbsFramework.Extensions;
 using TbsFramework.Nodes;
 using TbsFramework.Nodes.Components;
 using TbsFramework.Nodes.StateCharts;
-using TbsFramework.Properties;
 using TbsFramework.Scenes.Data;
 using TbsFramework.Scenes.Level.Events;
 using TbsFramework.Scenes.Rendering;
@@ -242,12 +241,12 @@ public partial class PlayerController : ArmyController
         IEnumerable<UnitData> allies = _tracked.Where((u) => Faction.AlliedTo(u.Faction));
         IEnumerable<UnitData> enemies = _tracked.Where((u) => !Faction.AlliedTo(u.Faction));
 
-        Callable.From<CellList>(EmitSignalAllyTraversableZoneUpdated).CallDeferred(new CellList(allies.SelectMany(static (u) => u.GetTraversableCells())));
-        Callable.From<ActionZones>(EmitSignalLocalDangerZoneUpdated).CallDeferred(new ActionZones(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new CellList(enemies.SelectMany(a.GetAllTargetCells)))));
+        EmitSignalAllyTraversableZoneUpdated([.. allies.SelectMany(static (u) => u.GetTraversableCells())]);
+        EmitSignalLocalDangerZoneUpdated(new(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new CellList(enemies.SelectMany(a.GetAllTargetCells)))));
         if (_showGlobalDangerZone)
-            Callable.From<ActionZones>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new ActionZones(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new CellList(Grid.Data.Occupants.Values.Where((u) => !Faction.AlliedTo(u)).SelectMany(a.GetAllTargetCells)))));
+            EmitSignalGlobalDangerZoneUpdated(new(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new CellList(Grid.Data.Occupants.Values.Where((u) => !Faction.AlliedTo(u)).SelectMany(a.GetAllTargetCells)))));
         else
-            Callable.From<ActionZones>(EmitSignalGlobalDangerZoneUpdated).CallDeferred(new ActionZones());
+            EmitSignalGlobalDangerZoneUpdated([]);
     }
 
     /// <returns>The audio player that plays the "zone on" or "zone off" sound depending on <paramref name="on"/>.</returns>
@@ -353,7 +352,6 @@ public partial class PlayerController : ArmyController
 
         Cursor.Resume();
         Pointer.StopWaiting();
-        EmitSignalActionRangesUpdated([], []);
 
         if (Grid.Data.Contains(Grid.CellOf(Pointer.Position)))
             Cursor.Data.Cell = Grid.CellOf(Pointer.Position);
@@ -470,6 +468,8 @@ public partial class PlayerController : ArmyController
     {
         if (Grid.Data.Occupants.TryGetValue(cell, out UnitData unit))
             EmitSignalActionRangesUpdated([..unit.GetTraversableCells()], new(_actions.ToDictionary((a) => a, (a) => new CellList(a.GetAllTargetCells(unit)))));
+        else
+            EmitSignalActionRangesUpdated([], []);
     }
 
     public void OnSelectedPointerStopped(Vector2 position) => OnSelectCursorCellEntered(Grid.CellOf(position));
@@ -653,6 +653,7 @@ public partial class PlayerController : ArmyController
             ShowMenu(source.Cell, cmds, () => {
                 State.SendEvent(CancelEvent);
                 EmitSignalUnitCommanded(source.Cell, cancel);
+                UpdateDangerZones();
                 OnCancel();
             });
         }).CallDeferred();
