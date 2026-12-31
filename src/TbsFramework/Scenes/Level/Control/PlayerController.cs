@@ -380,16 +380,24 @@ public partial class PlayerController : ArmyController
             ]);
             ShowMenu(
                 cell,
-                [new("End Turn", () => {
-                    // Cursor is already halted
-                    Pointer.StartWaiting(hide:true);
+                [
+                    new(_showGlobalDangerZone ? "Hide Danger Zone" : "Show Danger Zone", () => {
+                        ZoneUpdateSound(_showGlobalDangerZone = !_showGlobalDangerZone).Play();
+                        UpdateDangerZones();
+                        Cursor.Resume();
+                        Pointer.StopWaiting();
+                    }),
+                    new("End Turn", () => {
+                        // Cursor is already halted, but the pointer needs to be made invisible
+                        Pointer.StartWaiting(hide:true);
 
-                    foreach (UnitData unit in Faction.GetUnits(Grid.Data))
-                        unit.Active = false;
-                    State.SendEvent(FinishEvent);
-                    EmitSignalTurnFastForward();
-                    SelectSoundPlayer.Play();
-                })],
+                        foreach (UnitData unit in Faction.GetUnits(Grid.Data))
+                            unit.Active = false;
+                        State.SendEvent(FinishEvent);
+                        EmitSignalTurnFastForward();
+                        SelectSoundPlayer.Play();
+                    })
+                ],
                 Cancel,
                 @finally:() => EmitSignalEnabledInputActionsUpdated([
                     InputManager.DigitalMoveUp, InputManager.DigitalMoveLeft, InputManager.DigitalMoveRight, InputManager.DigitalMoveDown,
