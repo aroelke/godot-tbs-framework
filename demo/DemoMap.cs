@@ -17,6 +17,11 @@ public partial class DemoMap : Node
     private HighlightedRegion _move = null, _attack = null, _heal = null;
     private CheckBox _combatToggle = null;
 
+    private void UpdateDangerZone(NodePath path, Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells)
+    {
+        Callable.From<Godot.Collections.Array<Vector2I>>(GetNode<HighlightedRegion>(path).SetUsedCells).CallDeferred(new Godot.Collections.Array<Vector2I>(cells.Values.SelectMany((c) => c).ToHashSet()));
+    }
+
     [Export] public Texture2D MouseCursor = null;
 
     [Export] public Faction PlayerFaction = null;
@@ -54,27 +59,20 @@ public partial class DemoMap : Node
 
     public void OnPlayerActionRangesUpdated(Godot.Collections.Array<Vector2I> traversable, Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> ranges)
     {
-        _move.SetUsedCells(traversable);
-        _attack.SetUsedCells(ranges.GetValueOrDefault(AttackAction, []).Except(traversable));
-        _heal.SetUsedCells(ranges.GetValueOrDefault(HealAction, []).Except([..traversable, ..ranges.GetValueOrDefault(AttackAction, [])]));
+        Callable.From<Godot.Collections.Array<Vector2I>>(_move.SetUsedCells).CallDeferred(traversable);
+        Callable.From<Godot.Collections.Array<Vector2I>>(_attack.SetUsedCells).CallDeferred(new Godot.Collections.Array<Vector2I>(ranges.GetValueOrDefault(AttackAction, []).Except(traversable)));
+        Callable.From<Godot.Collections.Array<Vector2I>>(_heal.SetUsedCells).CallDeferred(new Godot.Collections.Array<Vector2I>(ranges.GetValueOrDefault(HealAction, []).Except([..traversable, ..ranges.GetValueOrDefault(AttackAction, [])])));
     }
 
-    public void OnPlayerLocalDangerZoneUpdated(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells)
-    {
-        GetNode<HighlightedRegion>("LevelManager/Grid/PlayerLocalDangerZone").SetUsedCells(cells.Values.SelectMany((c) => c).ToHashSet());
-    }
-
-    public void OnPlayerGlobalDangerZoneUpdated(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells)
-    {
-        GetNode<HighlightedRegion>("LevelManager/Grid/PlayerGlobalDangerZone").SetUsedCells(cells.Values.SelectMany((c) => c).ToHashSet());
-    }
+    public void OnPlayerLocalDangerZoneUpdated(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells) => UpdateDangerZone("LevelManager/Grid/PlayerLocalDangerZone", cells);
+    public void OnPlayerGlobalDangerZoneUpdated(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells) => UpdateDangerZone("LevelManager/Grid/PlayerGlobalDangerZone", cells);
 
     public void OnPlayerPathUpdated(Godot.Collections.Array<Vector2I> cells)
     {
         TileMapLayer path = GetNode<TileMapLayer>("LevelManager/Grid/PlayerPath");
         path.Clear();
         if (cells.Count > 1)
-            path.SetCellsTerrainPath(cells, 1, 0);
+            Callable.From<Godot.Collections.Array<Vector2I>>((c) => path.SetCellsTerrainPath(c, 1, 0)).CallDeferred(cells);
     }
 
     public override void _EnterTree()
