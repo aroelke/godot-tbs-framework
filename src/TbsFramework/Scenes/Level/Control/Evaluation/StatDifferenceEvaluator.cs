@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -10,6 +11,7 @@ namespace TbsFramework.Scenes.Level.Control.Evaluation;
 [GlobalClass, Tool]
 public partial class StatDifferenceEvaluator : ActionEvaluator
 {
+    /// <summary>Name of the property of both transient and persistent statuses to compare with.</summary>
     [Export] public StringName Property = "";
 
     /// <summary>Units to count health difference for.</summary>
@@ -18,8 +20,17 @@ public partial class StatDifferenceEvaluator : ActionEvaluator
     /// <summary>Indicates whether or not units that are allies or enemies of the acting unit should be counted.</summary>
     [Export] public AllianceUnitFilter Allied = null;
 
-    /// <summary><c>true</c> if units that were defeated should be counted for total health lost.</summary>
-    [Export] public bool IncludeDefeated = true;
+    /// <summary>
+    /// Exclude units whose transient values of the compare property are below this number. Note that this value
+    /// is inclusive.
+    /// </summary>
+    [Export] public double MinimumIncluded = double.NegativeInfinity;
+
+    /// <summary>
+    /// Exclude untis whose transient values of the compare property are above this number. Note that this value
+    /// is inclusive.
+    /// </summary>
+    [Export] public double MaximumIncluded = double.PositiveInfinity;
 
     /// <summary>
     /// Only count a number of units with the most health lost. If there are fewer than that many units in the group,
@@ -34,7 +45,8 @@ public partial class StatDifferenceEvaluator : ActionEvaluator
     {
         bool IsIncluded(UnitData u)
         {
-            if (!IncludeDefeated && u.TransientStatus.Get("Health").AsDouble() <= 0)
+            double value = u.TransientStatus.Get(Property).AsDouble();
+            if (value < MinimumIncluded || value > MaximumIncluded)
                 return false;
             if (Included?.IsIncluded(u) ?? false)
                 return true;
