@@ -8,7 +8,7 @@ namespace TbsFramework.Scenes.Level.Control.Evaluation;
 
 /// <summary>Evaluates a grid based on the total health lost by a collection of units.</summary>
 [GlobalClass, Tool]
-public partial class HealthDifferenceEvaluator : ActionEvaluator
+public partial class StatDifferenceEvaluator : ActionEvaluator
 {
     /// <summary>Units to count health difference for.</summary>
     [Export] public UnitFilter Included = null;
