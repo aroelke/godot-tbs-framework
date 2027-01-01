@@ -118,6 +118,15 @@ what the unit is allowed to do on its turn. There are three main types of `Behav
 
 `ConditionalBehavior` also allows for its `Behavior` selection to revert if its `GridCondition` stops being satisfied.
 
+#### Indicating Unit Action Ranges
+During a player-controlled faction's turn, the `PlayerController` managing that faction's units will emit the `ActionRangesUpdated`
+signal to indicate the cells a unit in that faction can move on and perform actions on. These signals can be used to hightlight those
+cells to convey this information to the player. In addition, the `toggle_danger_zone` action (see the end of this document) will cause
+the `PlayerController` to emit the `AllyTraversableZoneUpdated`, `LocalDangerZoneUpdated`, and `GlobalDangerZoneUpdated` signals
+to indicate additional cells to highlight so the player can see where opposing units can perform actions and where allied units
+can move. Finally, while choosing the path a unit will move along, the `PlayerController` will emit the `PathUpdated` signal to
+indicate the current-drawn path so it can be shown to the player.
+
 ### Defining Actions
 Actions are defined using resources that derive from the [`UnitAction`](src/TbsFramework/Scenes/Level/Control/UnitAction.cs) class. This class defines
 functions that its subclasses must implement that define:
