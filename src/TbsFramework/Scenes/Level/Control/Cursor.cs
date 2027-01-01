@@ -8,6 +8,8 @@ using TbsFramework.Scenes.Data;
 using TbsFramework.Scenes.Rendering;
 using TbsFramework.UI.Controls.Device;
 
+using static TbsFramework.Extensions.GodotObjectExtensions;
+
 namespace TbsFramework.Scenes.Level.Control;
 
 /// <summary>Cursor on the <see cref="Map.Grid"/> used for highlighting a cell and selecting things in it.</summary>
@@ -228,7 +230,7 @@ public partial class Cursor : GridNode
         {
             MoveSoundPlayer.Play();
             if (!MoveController.Active && (DeviceManager.Mode == InputMode.Digital || !HardRestriction.IsEmpty))
-                Callable.From<Vector2I>(EmitSignalCellEntered).CallDeferred(to);
+                CallDeferred<Vector2I>(EmitSignalCellEntered, to);
         }
 
         // Briefly break continuous digital movement to allow reaction from the player when the cursor has reached the edge of the soft restriction

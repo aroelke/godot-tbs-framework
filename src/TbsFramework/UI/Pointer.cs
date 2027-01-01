@@ -9,6 +9,8 @@ using TbsFramework.Nodes.StateCharts;
 using TbsFramework.Nodes.StateCharts.States;
 using TbsFramework.UI.Controls.Device;
 
+using static TbsFramework.Extensions.GodotObjectExtensions;
+
 namespace TbsFramework.UI;
 
 /// <summary>
@@ -255,7 +257,7 @@ public partial class Pointer : BoundedNode2D
             Vector2 acceleration = velocity - (_positions[0] - _positions[1]);
 
             if (velocity.IsZeroApprox() && !acceleration.IsZeroApprox())
-                Callable.From<Vector2>(EmitSignalPointerStopped).CallDeferred(Position);
+                CallDeferred<Vector2>(EmitSignalPointerStopped, Position);
 
             _positions[1] = _positions[0];
             _positions[0] = Position;

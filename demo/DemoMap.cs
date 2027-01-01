@@ -9,6 +9,8 @@ using TbsFramework.Scenes.Rendering;
 using TbsFramework.UI.Controls.Device;
 using TbsFramework.UI.HUD;
 
+using static TbsFramework.Extensions.GodotObjectExtensions;
+
 namespace TbsFramework.Demo;
 
 /// <summary>Script for the demo map that controls events outside level progression, suc as UI updates.</summary>
@@ -19,7 +21,7 @@ public partial class DemoMap : Node
 
     private void UpdateDangerZone(NodePath path, Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells)
     {
-        Callable.From<Godot.Collections.Array<Vector2I>>(GetNode<HighlightedRegion>(path).SetUsedCells).CallDeferred(new Godot.Collections.Array<Vector2I>(cells.Values.SelectMany((c) => c).ToHashSet()));
+        CallDeferred<Godot.Collections.Array<Vector2I>>(GetNode<HighlightedRegion>(path).SetUsedCells, [..cells.Values.SelectMany((c) => c).ToHashSet()]);
     }
 
     [Export] public Texture2D MouseCursor = null;
@@ -59,9 +61,9 @@ public partial class DemoMap : Node
 
     public void OnPlayerActionRangesUpdated(Godot.Collections.Array<Vector2I> traversable, Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> ranges)
     {
-        Callable.From<Godot.Collections.Array<Vector2I>>(_move.SetUsedCells).CallDeferred(traversable);
-        Callable.From<Godot.Collections.Array<Vector2I>>(_attack.SetUsedCells).CallDeferred(new Godot.Collections.Array<Vector2I>(ranges.GetValueOrDefault(AttackAction, []).Except(traversable)));
-        Callable.From<Godot.Collections.Array<Vector2I>>(_heal.SetUsedCells).CallDeferred(new Godot.Collections.Array<Vector2I>(ranges.GetValueOrDefault(HealAction, []).Except([..traversable, ..ranges.GetValueOrDefault(AttackAction, [])])));
+        CallDeferred<Godot.Collections.Array<Vector2I>>(_move.SetUsedCells, traversable);
+        CallDeferred<Godot.Collections.Array<Vector2I>>(_attack.SetUsedCells, [..ranges.GetValueOrDefault(AttackAction, []).Except(traversable)]);
+        CallDeferred<Godot.Collections.Array<Vector2I>>(_heal.SetUsedCells, [..ranges.GetValueOrDefault(HealAction, []).Except([..traversable, ..ranges.GetValueOrDefault(AttackAction, [])])]);
     }
 
     public void OnPlayerLocalDangerZoneUpdated(Godot.Collections.Dictionary<UnitAction, Godot.Collections.Array<Vector2I>> cells) => UpdateDangerZone("LevelManager/Grid/PlayerLocalDangerZone", cells);
@@ -72,7 +74,7 @@ public partial class DemoMap : Node
         TileMapLayer path = GetNode<TileMapLayer>("LevelManager/Grid/PlayerPath");
         path.Clear();
         if (cells.Count > 1)
-            Callable.From<Godot.Collections.Array<Vector2I>>((c) => path.SetCellsTerrainPath(c, 1, 0)).CallDeferred(cells);
+            CallDeferred<Godot.Collections.Array<Vector2I>>((c) => path.SetCellsTerrainPath(c, 1, 0), cells);
     }
 
     public override void _EnterTree()

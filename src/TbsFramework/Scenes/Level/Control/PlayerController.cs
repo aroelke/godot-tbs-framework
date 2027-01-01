@@ -12,6 +12,8 @@ using TbsFramework.Scenes.Rendering;
 using TbsFramework.UI;
 using TbsFramework.UI.Controls.Device;
 
+using static TbsFramework.Extensions.GodotObjectExtensions;
+
 using ActionZones = Godot.Collections.Dictionary<TbsFramework.Scenes.Level.Control.UnitAction, Godot.Collections.Array<Godot.Vector2I>>;
 using CellList = Godot.Collections.Array<Godot.Vector2I>;
 
@@ -780,7 +782,7 @@ public partial class PlayerController : ArmyController
         base._Ready();
         if (!Engine.IsEditorHint())
         {
-            Callable.From<BoundedNode2D>(LevelEvents.FocusCamera).CallDeferred(Pointer);
+            CallDeferred<BoundedNode2D>(LevelEvents.FocusCamera, Pointer);
             Cursor.Halt();
         }
     }

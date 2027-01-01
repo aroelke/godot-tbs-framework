@@ -141,7 +141,7 @@ public partial class LongTankCombatAnimations : CombatAnimations
     {
         HealBeam.Position = HealCircle.Position = _beam;
         HealCircle.Visible = false;
-        Callable.From(() => EmitSignalAnimationFinished()).CallDeferred();
+        Callable.From(EmitSignalAnimationFinished).CallDeferred();
     }
 
     public override async void Die()

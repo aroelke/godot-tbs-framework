@@ -7,6 +7,18 @@ namespace TbsFramework.Extensions;
 /// <summary>Extensions for <see cref="GodotObject"/>.</summary>
 public static class GodotObjectExtensions
 {
+    /// <summary>
+    /// Creates a <see cref="Callable"/> from <paramref name="f"/> and calls <see cref="Callable.CallDeferred(Variant[])"/> with <paramref name="arg"/>
+    /// as its only argument.
+    /// </summary>
+    public static Variant CallDeferred<[MustBeVariant] T>(Action<T> f, T arg) { Callable.From(f).CallDeferred(Variant.From(arg)); return Variant.From<T>(default); }
+
+    /// <summary>
+    /// Creates a <see cref="Callable"/> form <paramref name="f"/> and calls <see cref="Callable.CallDeferred(Variant[])"/> with <paramref name="arg0"/>
+    /// and <paramref name="arg1"/> as its arguments.
+    /// </summary>
+    public static Variant CallDeferred<[MustBeVariant] T0, [MustBeVariant] T1>(Action<T0, T1> f, T0 arg0, T1 arg1) { Callable.From(f).CallDeferred(Variant.From(arg0), Variant.From(arg1)); return Variant.From<T0>(default); }
+
     /// <inheritdoc cref="GodotObject.Connect(StringName, Callable, uint)"/>
     public static Error Connect(this GodotObject obj, StringName signal, Action action, uint flags=0) => obj.Connect(signal, Callable.From(action), flags);
 

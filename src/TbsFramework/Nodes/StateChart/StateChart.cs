@@ -7,6 +7,8 @@ using Godot;
 using TbsFramework.Extensions;
 using TbsFramework.Nodes.StateCharts.States;
 
+using static TbsFramework.Extensions.GodotObjectExtensions;
+
 namespace TbsFramework.Nodes.StateCharts;
 
 /// <summary>
@@ -186,7 +188,7 @@ public partial class StateChart : Node
             
             _root = GetChild<State>(0);
             _root.Initialize();
-            Callable.From<bool>(_root.Enter).CallDeferred(false);
+            CallDeferred<bool>(_root.Enter, false);
         }
     }
 }
