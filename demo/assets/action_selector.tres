@@ -23,6 +23,7 @@ metadata/_custom_type_script = "uid://ddvsn2odktqia"
 
 [sub_resource type="Resource" id="Resource_ecetr"]
 script = ExtResource("4_rnbkp")
+Property = &"Health"
 Allied = SubResource("Resource_2afb5")
 IncludeDefeated = false
 metadata/_custom_type_script = "uid://b57ctui2ox3yh"
@@ -34,6 +35,7 @@ metadata/_custom_type_script = "uid://ddvsn2odktqia"
 
 [sub_resource type="Resource" id="Resource_ry3ic"]
 script = ExtResource("4_rnbkp")
+Property = &"Health"
 Allied = SubResource("Resource_bayph")
 IncludeDefeated = false
 metadata/_custom_type_script = "uid://b57ctui2ox3yh"
@@ -45,6 +47,7 @@ metadata/_custom_type_script = "uid://ddvsn2odktqia"
 
 [sub_resource type="Resource" id="Resource_ie1ab"]
 script = ExtResource("4_rnbkp")
+Property = &"Health"
 Allied = SubResource("Resource_rnbkp")
 IncludeDefeated = false
 TakeLargest = 4
