@@ -28,8 +28,8 @@ public partial class CompositeState : State
         foreach (State state in GetChildren().OfType<State>())
         {
             state.Initialize();
-            state.StateEntered += () => EmitSignal(SignalName.ChildStateEntered);
-            state.StateExited += () => EmitSignal(SignalName.ChildStateExited);
+            state.StateEntered += EmitSignalChildStateEntered;
+            state.StateExited += EmitSignalChildStateExited;
         }
     }
 
@@ -58,7 +58,7 @@ public partial class CompositeState : State
         if (IsInstanceValid(_active) && _active.ProcessTransitions(@event, property))
         {
             if (!property)
-                EmitSignal(SignalName.EventReceived, @event);
+                EmitSignalEventReceived(@event);
             return true;
         }
 

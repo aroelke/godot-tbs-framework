@@ -59,7 +59,7 @@ public partial class MoveController : Node
             if (_remaining <= 0)
             {
                 _remaining = EchoInterval;
-                EmitSignal(SignalName.DirectionEchoed, _previous);
+                EmitSignalDirectionEchoed(_previous);
             }
         }
         else
@@ -67,10 +67,10 @@ public partial class MoveController : Node
             _remaining = EchoDelay;
             Vector2I pressed = new(current.X != 0 && _previous.X == 0 ? current.X : 0, current.Y != 0 && _previous.Y == 0 ? current.Y : 0);
             if (pressed != Vector2I.Zero)
-                EmitSignal(SignalName.DirectionPressed, pressed);
+                EmitSignalDirectionPressed(pressed);
             Vector2I released = new(current.X != _previous.X && _previous.X != 0 ? _previous.X : 0, current.Y != _previous.Y && _previous.Y != 0 ? _previous.Y : 0);
             if (released != Vector2I.Zero)
-                EmitSignal(SignalName.DirectionReleased, released);
+                EmitSignalDirectionReleased(released);
         }
         _previous = current;
     }

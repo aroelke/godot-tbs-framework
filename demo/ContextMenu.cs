@@ -53,7 +53,7 @@ public partial class ContextMenu : PanelContainer
             foreach ((StringName name, Action action) in options)
                 menu._items[name].Pressed += action;
             if (cancel is not null)
-                menu._items[cancel].Pressed += () => menu.EmitSignal(SignalName.MenuCanceled);
+                menu._items[cancel].Pressed += () => menu.EmitSignalMenuCanceled();
             menu.HighlightSound = highlight;
         }, (uint)ConnectFlags.OneShot);
 
@@ -145,9 +145,9 @@ public partial class ContextMenu : PanelContainer
     {
         if (!Persistent)
         {
-            EmitSignal(SignalName.MenuCanceled);
+            EmitSignalMenuCanceled();
             QueueFree();
-            EmitSignal(SignalName.MenuClosed);
+            EmitSignalMenuClosed();
         }
     }
 
@@ -229,11 +229,11 @@ public partial class ContextMenu : PanelContainer
                         HighlightSoundPlayer.Play();
                 };
                 _items[_options[index]].Pressed += () => {
-                    EmitSignal(SignalName.ItemSelected, _options[index]);
+                    EmitSignalItemSelected(_options[index]);
                     if (!Persistent)
                     {
                         Callable.From(() => {
-                            EmitSignal(SignalName.MenuClosed);
+                            EmitSignalMenuClosed();
                             QueueFree();
                         }).CallDeferred();
                     }

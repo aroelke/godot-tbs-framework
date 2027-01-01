@@ -13,6 +13,8 @@ using TbsFramework.Scenes.Level.Events.Reactions;
 using TbsFramework.Scenes.Data;
 using TbsFramework.Scenes.Rendering;
 
+using static TbsFramework.Extensions.GodotObjectExtensions;
+
 namespace TbsFramework.Scenes.Level.Events;
 
 /// <summary>
@@ -98,7 +100,7 @@ public partial class LevelManager : Node
         _armies.Current.Controller.ConnectForTurn(ArmyController.SignalName.TargetChosen, Callable.From<Vector2I, Vector2I>(OnTargetingTargetChosenReaction.React));
 
         _armies.Current.Controller.InitializeTurn();
-        Callable.From<int, Faction>(LevelEvents.BeginTurn).CallDeferred(_grid.Turn, _armies.Current.Faction);
+        CallDeferred<int, Faction>(LevelEvents.BeginTurn, _grid.Turn, _armies.Current.Faction);
     }
 #endregion
 #region Idle State
@@ -300,10 +302,8 @@ public partial class LevelManager : Node
     public void OnCommandingCanceled()
     {
         _command = null;
-
         _selected.Cell = _initialCell.Value;
         _initialCell = null;
-
         _target = null;
     }
 #endregion

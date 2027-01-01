@@ -54,6 +54,9 @@ public partial class HighlightedRegion : TileMapLayer
                 SetCell(cell, _id, _coords);
     }
 
+    /// <inheritdoc cref="SetUsedCells"/>
+    public void SetUsedCells(Godot.Collections.Array<Vector2I> cells) => SetUsedCells((IEnumerable<Vector2I>)cells);
+
     public override Godot.Collections.Array<Godot.Collections.Dictionary> _GetPropertyList()
     {
         Godot.Collections.Array<Godot.Collections.Dictionary> properties = [.. base._GetPropertyList() ?? []];

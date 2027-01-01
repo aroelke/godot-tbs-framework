@@ -461,8 +461,8 @@ public partial class Camera2DController : Node2D
                             _moveTween
                                 .SetTrans(Tween.TransitionType.Cubic)
                                 .SetEase(Tween.EaseType.Out)
-                                .TweenProperty(this, PropertyName.GlobalPosition.ToString(), GlobalPosition + moveTarget, DeadZoneSmoothTime);
-                            _moveTween.Finished += () => EmitSignal(SignalName.ReachedTarget);
+                                .TweenProperty(this, Node2D.PropertyName.GlobalPosition.ToString(), GlobalPosition + moveTarget, DeadZoneSmoothTime);
+                            _moveTween.Finished += EmitSignalReachedTarget;
                         }
                     }
                 }

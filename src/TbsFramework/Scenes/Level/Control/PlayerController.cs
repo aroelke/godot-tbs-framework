@@ -6,12 +6,16 @@ using TbsFramework.Extensions;
 using TbsFramework.Nodes;
 using TbsFramework.Nodes.Components;
 using TbsFramework.Nodes.StateCharts;
-using TbsFramework.Properties;
 using TbsFramework.Scenes.Data;
 using TbsFramework.Scenes.Level.Events;
 using TbsFramework.Scenes.Rendering;
 using TbsFramework.UI;
 using TbsFramework.UI.Controls.Device;
+
+using static TbsFramework.Extensions.GodotObjectExtensions;
+
+using ActionZones = Godot.Collections.Dictionary<TbsFramework.Scenes.Level.Control.UnitAction, Godot.Collections.Array<Godot.Vector2I>>;
+using CellList = Godot.Collections.Array<Godot.Vector2I>;
 
 namespace TbsFramework.Scenes.Level.Control;
 
@@ -19,6 +23,33 @@ namespace TbsFramework.Scenes.Level.Control;
 [Icon("uid://csdm8hrgterwn"), Tool]
 public partial class PlayerController : ArmyController
 {
+    /// <summary>Signals that the cells used for display a selected unit's movement and/or action ranges have been updated.</summary>
+    /// <param name="traversable">Cells the selected unit can move on.</param>
+    /// <param name="ranges">
+    /// Mapping of actions the selected unit can perform onto the cells it can perform them on. If an action range should be cleared, it
+    /// may not be present in the map (as opposed to mapping it to an empty list of cells).
+    /// </param>
+    [Signal] public delegate void ActionRangesUpdatedEventHandler(CellList traversable, ActionZones ranges);
+
+    /// <summary>Signals that a unit's movement path has been updated, e.g. to draw it on the map.</summary>
+    /// <param name="cells">List of cells, in order, to draw. Can be empty to signify clearing an existing path.</param>
+    [Signal] public delegate void PathUpdatedEventHandler(CellList cells);
+
+    /// <summary>Signals an update to the set of cells indicating where a tracked allied unit can move.</summary>
+    [Signal] public delegate void AllyTraversableZoneUpdatedEventHandler(CellList cells);
+
+    /// <summary>
+    /// Signals an update to the set of cells indicating where a tracked enemy unit can perform the actions
+    /// in <see cref="ZoneLocalDangerActions"/>.
+    /// </summary>
+    [Signal] public delegate void LocalDangerZoneUpdatedEventHandler(ActionZones cells);
+
+    /// <summary>
+    /// Signals an update to the cells indicating where an enemy unit can perform the actions in
+    /// <see cref="ZoneLocalDangerActions"/>.
+    /// </summary>
+    [Signal] public delegate void GlobalDangerZoneUpdatedEventHandler(ActionZones cells);
+
     private static readonly StringName PathTileSetProperty = "PathTileSet";
     private static readonly StringName PathTerrainSetProperty = "PathTerrainSet";
 
@@ -33,29 +64,11 @@ public partial class PlayerController : ArmyController
     private readonly NodeCache _cache = null;
     private Grid _grid = null;
     private UnitAction[] _actions = null;
-    private TileSet _overlayTiles = null;
-    private TileSet _pathTiles = null;
-    private int _pathTerrainSet = -1, _pathTerrain = -1;
-    private Color _move    = Colors.Blue  with { A = 100f/256f };
-    private Color _attack  = Colors.Red   with { A = 100f/256f };
-    private Color _support = Colors.Green with { A = 100f/256f };
-    private Color _ally    = new(0, 0.25f, 0.5f, 100f/256f);
-    private Color _local   = new(0.5f, 0, 0.25f, 100f/256f);
-    private Color _global  = Colors.Black with { A = 100f/256f };
 
     private UnitData _selected = null, _target = null;
     private Path _path = null;
 
     private StateChart        State               => _cache.GetNode<StateChart>("State");
-    private ActionLayers      ActionLayers        => _cache.GetNode<ActionLayers>("ActionLayers");
-    private TileMapLayer      MoveLayer           => _cache.GetNodeOrNull<TileMapLayer>("ActionLayers/Move");
-    private TileMapLayer      AttackLayer         => _cache.GetNodeOrNull<TileMapLayer>("ActionLayers/Attack");
-    private TileMapLayer      SupportLayer        => _cache.GetNodeOrNull<TileMapLayer>("ActionLayers/Heal");
-    private ActionLayers      ZoneLayers          => _cache.GetNode<ActionLayers>("ZoneLayers");
-    private TileMapLayer      AllyTraversableZone => _cache.GetNodeOrNull<TileMapLayer>("ZoneLayers/TraversableZone");
-    private TileMapLayer      LocalDangerZone     => _cache.GetNodeOrNull<TileMapLayer>("ZoneLayers/LocalDangerZone");
-    private TileMapLayer      GlobalDangerZone    => _cache.GetNodeOrNull<TileMapLayer>("ZoneLayers/GlobalDangerZone");
-    private TileMapLayer      PathLayer           => _cache.GetNode<TileMapLayer>("PathLayer");
     private Cursor            Cursor              => _cache.GetNodeOrNull<Cursor>("Cursor");
     private Sprite2D          CursorSprite        => _cache.GetNodeOrNull<Sprite2D>("Cursor/Sprite");
     private Pointer           Pointer             => _cache.GetNode<Pointer>("Pointer");
@@ -91,14 +104,6 @@ public partial class PlayerController : ArmyController
 
     public PlayerController() : base() { _cache = new(this); }
 #region Exports
-    private void UpdateActionRangeTileSet(TileSet ts)
-    {
-        foreach (TileMapLayer layer in ActionLayers.GetChildren().OfType<TileMapLayer>())
-            layer.TileSet = ts;
-        foreach (TileMapLayer layer in ZoneLayers.GetChildren().OfType<TileMapLayer>())
-            layer.TileSet = ts;
-    }
-
     /// <summary>Sprite to use for the grid cursor.</summary>
     [Export, ExportGroup("Control Interface/Input")] public Texture2D CursorSpriteTexture
     {
@@ -149,92 +154,14 @@ public partial class PlayerController : ArmyController
     /// </summary>
     [Export, ExportGroup("Control Interface/Path")] public Godot.Collections.Dictionary<Vector2, Vector2I> PathArrowheadCoordinates = [];
 
-    /// <summary>Tile set to use for displaying action ranges and danger zones.</summary>
-    [Export, ExportGroup("Action Ranges", "ActionRange")] public TileSet ActionRangeTileSet
-    {
-        get => _overlayTiles;
-        set => UpdateActionRangeTileSet(_overlayTiles = value);
-    }
-
-    /// <summary>Color to use for highlighting which cells a unit can move to.</summary>
-    [Export] public Color ActionRangeMoveColor
-    {
-        get => _move;
-        set
-        {
-            _move = value;
-            if (MoveLayer is not null)
-                MoveLayer.Modulate = _move;
-        }
-    }
-
-    /// <summary>Color to use for highlighting which cells a unit can attack, but not move to.</summary>
-    [Export] public Color ActionRangeAttackColor
-    {
-        get => _attack;
-        set
-        {
-            _attack = value;
-            if (AttackLayer is not null)
-                AttackLayer.Modulate = _attack;
-        }
-    }
-
-    /// <summary>Color to use for highlighting which cells a unit can support, but not move to or attack.</summary>
-    [Export] public Color ActionRangeSupportColor
-    {
-        get => _support;
-        set
-        {
-            _support = value;
-            if (SupportLayer is not null)
-                SupportLayer.Modulate = _support;
-        }
-    }
-
     /// <summary>Color to modulate the action ranges with while hovering over a unit.</summary>
     [Export] public Color ActionRangeHoverModulate = Colors.White with { A = 0.66f };
 
     /// <summary>Color to modulate the action ranges with while a unit is selected.</summary>
     [Export] public Color ActionRangeSelectModulate = Colors.White;
 
-    /// <summary>Color to use for highlighting which cells a tracked set of allied units can move to.</summary>
-    [Export, ExportGroup("Action Ranges")] public Color ZoneAllyTraversableColor
-    {
-        get => _ally;
-        set
-        {
-            _ally = value;
-            if (AllyTraversableZone is not null)
-                AllyTraversableZone.Modulate = _ally;
-        }
-    }
-
-    [Export, ExportGroup("Action Ranges")] public UnitAction[] ZoneLocalDangerActions = [];
-
-    /// <summary>Color to use for highlighting which cells a tracked set of enemy units can attack.</summary>
-    [Export, ExportGroup("Action Ranges")] public Color ZoneLocalDangerColor
-    {
-        get => _local;
-        set
-        {
-            _local = value;
-            if (LocalDangerZone is not null)
-                LocalDangerZone.Modulate = _local;
-        }
-    }
-
-    /// <summary>Color to use for highlighting which cells any enemy unit can attack.</summary>
-    [Export, ExportGroup("Action Ranges")] public Color ZoneGlobalDangerColor
-    {
-        get => _global;
-        set
-        {
-            _global = value;
-            if (GlobalDangerZone is not null)
-                GlobalDangerZone.Modulate = _global;
-        }
-    }
+    /// <summary>Actions enemies can perform that determine what ranges to show when danger zones are shown.</summary>
+    [Export] public UnitAction[] ZoneLocalDangerActions = [];
 
     /// <summary>Sound to play when the cursor moves to a new cell.</summary>
     [Export, ExportGroup("Sounds")] public AudioStream CursorMoveSound
@@ -316,19 +243,12 @@ public partial class PlayerController : ArmyController
         IEnumerable<UnitData> allies = _tracked.Where((u) => Faction.AlliedTo(u.Faction));
         IEnumerable<UnitData> enemies = _tracked.Where((u) => !Faction.AlliedTo(u.Faction));
 
-        if (allies.Any())
-            ZoneLayers[AllyTraversableZone.Name] = allies.SelectMany(static (u) => u.GetTraversableCells());
-        else
-            ZoneLayers.Clear(AllyTraversableZone.Name);
-        if (enemies.Any())
-            ZoneLayers[LocalDangerZone.Name] = enemies.SelectMany((u) => ZoneLocalDangerActions.SelectMany((a) => a.GetAllTargetCells(u)));
-        else
-            ZoneLayers.Clear(LocalDangerZone.Name);
-        
+        EmitSignalAllyTraversableZoneUpdated([.. allies.SelectMany(static (u) => u.GetTraversableCells())]);
+        EmitSignalLocalDangerZoneUpdated(new(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new CellList(enemies.SelectMany(a.GetAllTargetCells)))));
         if (_showGlobalDangerZone)
-            ZoneLayers[GlobalDangerZone.Name] = Grid.Data.Occupants.Values.OfType<UnitData>().Where((u) => !Faction.AlliedTo(u)).SelectMany((u) => ZoneLocalDangerActions.SelectMany((a) => a.GetAllTargetCells(u)));
+            EmitSignalGlobalDangerZoneUpdated(new(ZoneLocalDangerActions.ToDictionary((a) => a, (a) => new CellList(Grid.Data.Occupants.Values.Where((u) => !Faction.AlliedTo(u)).SelectMany(a.GetAllTargetCells)))));
         else
-            ZoneLayers.Clear(GlobalDangerZone.Name);
+            EmitSignalGlobalDangerZoneUpdated([]);
     }
 
     /// <returns>The audio player that plays the "zone on" or "zone off" sound depending on <paramref name="on"/>.</returns>
@@ -338,7 +258,6 @@ public partial class PlayerController : ArmyController
     public override void InitializeTurn()
     {
         UpdateDangerZones();
-        ZoneLayers.Visible = true;
 
         IEnumerable<UnitData> units = Faction.GetUnits(Grid.Data);
         Cursor.Data.Cell = units.Any() ? units.First().Cell : Vector2I.Zero;
@@ -351,19 +270,16 @@ public partial class PlayerController : ArmyController
     {
         UpdateDangerZones();
         IEnumerable<UnitData> units = Faction.GetUnits(Grid.Data);
-        EmitSignal(
-            SignalName.ProgressUpdated,
+        EmitSignalProgressUpdated(
             units.Count(static (u) => !u.Active) + 1, // Add one to account for the unit that just finished
             units.Count(static (u) => u.Active) - 1
         );
-        EmitSignal(SignalName.EnabledInputActionsUpdated, Array.Empty<StringName>());
+        EmitSignalEnabledInputActionsUpdated([]);
     }
 
     public override void FinalizeTurn()
     {
         base.FinalizeTurn();
-
-        ZoneLayers.Visible = false;
         Cursor.Halt(hide:true);
         Pointer.StartWaiting(hide:true);
     }
@@ -414,7 +330,7 @@ public partial class PlayerController : ArmyController
         if (@event.IsActionPressed(InputManager.Cancel))
         {
             State.SendEvent(CancelEvent);
-            EmitSignal(SignalName.SelectionCanceled);
+            EmitSignalSelectionCanceled();
         }
 
         if (@event.IsActionPressed(InputManager.ToggleDangerZone))
@@ -438,8 +354,6 @@ public partial class PlayerController : ArmyController
 
         Cursor.Resume();
         Pointer.StopWaiting();
-        ActionLayers.Clear();
-        ActionLayers.Modulate = ActionRangeHoverModulate;
 
         if (Grid.Data.Contains(Grid.CellOf(Pointer.Position)))
             Cursor.Data.Cell = Grid.CellOf(Pointer.Position);
@@ -460,32 +374,40 @@ public partial class PlayerController : ArmyController
             }
 
             SelectSoundPlayer.Play();
-            EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+            EmitSignalEnabledInputActionsUpdated([
                 InputManager.DigitalMoveUp, InputManager.DigitalMoveDown,
                 InputManager.AnalogMoveUp, InputManager.AnalogMoveDown,
                 InputManager.UiHome, InputManager.UiHome,
                 InputManager.Select, InputManager.UiAccept, InputManager.Cancel
-            });
+            ]);
             ShowMenu(
                 cell,
-                [new("End Turn", () => {
-                    // Cursor is already halted
-                    Pointer.StartWaiting(hide:true);
+                [
+                    new(_showGlobalDangerZone ? "Hide Danger Zone" : "Show Danger Zone", () => {
+                        ZoneUpdateSound(_showGlobalDangerZone = !_showGlobalDangerZone).Play();
+                        UpdateDangerZones();
+                        Cursor.Resume();
+                        Pointer.StopWaiting();
+                    }),
+                    new("End Turn", () => {
+                        // Cursor is already halted, but the pointer needs to be made invisible
+                        Pointer.StartWaiting(hide:true);
 
-                    foreach (UnitData unit in Faction.GetUnits(Grid.Data))
-                        unit.Active = false;
-                    State.SendEvent(FinishEvent);
-                    EmitSignal(SignalName.TurnFastForward);
-                    SelectSoundPlayer.Play();
-                })],
+                        foreach (UnitData unit in Faction.GetUnits(Grid.Data))
+                            unit.Active = false;
+                        State.SendEvent(FinishEvent);
+                        EmitSignalTurnFastForward();
+                        SelectSoundPlayer.Play();
+                    })
+                ],
                 Cancel,
-                @finally:() => EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+                @finally:() => EmitSignalEnabledInputActionsUpdated([
                     InputManager.DigitalMoveUp, InputManager.DigitalMoveLeft, InputManager.DigitalMoveRight, InputManager.DigitalMoveDown,
                     InputManager.AnalogMoveUp, InputManager.AnalogMoveLeft, InputManager.AnalogMoveRight, InputManager.AnalogMoveDown,
                     InputManager.Previous, InputManager.Next,
                     InputManager.Select,
                     InputManager.ToggleDangerZone
-                })
+                ])
             );
         }
         else
@@ -493,7 +415,7 @@ public partial class PlayerController : ArmyController
             if (unit.Faction == Faction)
             {
                 State.SendEvent(FinishEvent);
-                EmitSignal(SignalName.UnitSelected, unit.Cell);
+                EmitSignalUnitSelected(unit.Cell);
             }
             else
             {
@@ -509,13 +431,13 @@ public partial class PlayerController : ArmyController
     {
         Cursor.CellSelected += ConfirmCursorSelection;
 
-        EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+        EmitSignalEnabledInputActionsUpdated([
             InputManager.DigitalMoveUp, InputManager.DigitalMoveLeft, InputManager.DigitalMoveRight, InputManager.DigitalMoveDown,
             InputManager.AnalogMoveUp, InputManager.AnalogMoveLeft, InputManager.AnalogMoveRight, InputManager.AnalogMoveDown,
             InputManager.Previous, InputManager.Next,
             InputManager.Select,
             InputManager.ToggleDangerZone
-        });
+        ]);
     }
 
     public void OnSelectInput(InputEvent @event)
@@ -550,17 +472,14 @@ public partial class PlayerController : ArmyController
         }
     }
 
-    public void OnSelectCursorCellChanged(Vector2I cell) => ActionLayers.Clear();
+    public void OnSelectCursorCellChanged(Vector2I cell) => EmitSignalActionRangesUpdated([], []);
 
     public void OnSelectCursorCellEntered(Vector2I cell)
     {
         if (Grid.Data.Occupants.TryGetValue(cell, out UnitData unit))
-        {
-            ActionLayers[MoveLayer.Name] = unit.GetTraversableCells();
-            foreach (UnitAction action in _actions)
-                if (action.Name == AttackLayer.Name || action.Name == SupportLayer.Name)
-                    ActionLayers[action.Name] = action.GetAllTargetCells(unit);
-        }
+            EmitSignalActionRangesUpdated([..unit.GetTraversableCells()], new(_actions.ToDictionary((a) => a, (a) => new CellList(a.GetAllTargetCells(unit)))));
+        else
+            EmitSignalActionRangesUpdated([], []);
     }
 
     public void OnSelectedPointerStopped(Vector2 position) => OnSelectCursorCellEntered(Grid.CellOf(position));
@@ -584,17 +503,14 @@ public partial class PlayerController : ArmyController
 
         void InitializePathSelection()
         {
-            ActionLayers.Modulate = ActionRangeSelectModulate;
             _target = null;
             _selected = unit;
+            _traversable = unit.GetTraversableCells();
 
-            ActionLayers[MoveLayer.Name] = _traversable = unit.GetTraversableCells();
             _actions = actions;
             _ranges = [.. _actions.Select((a) => a.GetValidTargetCells(_selected))];
-            foreach (UnitAction action in _actions)
-                if (action.Name == AttackLayer.Name || action.Name == SupportLayer.Name)
-                    ActionLayers[action.Name] = action.GetAllTargetCells(unit);
-            Cursor.SoftRestriction = [.. _traversable];
+            EmitSignalActionRangesUpdated([.._traversable], new(_actions.ToDictionary((a) => a, (a) => new CellList(a.GetAllTargetCells(unit)))));
+            Cursor.SoftRestriction = [.._traversable];
             UpdatePath(Path.Empty(_traversable, _selected.CellCost).Add(unit.Cell));
         }
         if (Grid.CellOf(Pointer.Position) != unit.Cell)
@@ -615,16 +531,7 @@ public partial class PlayerController : ArmyController
     private void UpdatePath(Path path)
     {
         _path = path;
-        PathLayer.Clear();
-        if (_path.Count > 1)
-        {
-            PathLayer.SetCellsTerrainPath([.. _path], _pathTerrainSet, PathTerrain);
-            if (PathArrowheadCoordinates.Count != 0)
-            {
-                Vector2I coords = PathArrowheadCoordinates.MaxBy((e) => e.Key.Normalized().Dot((_path[^1] - _path[^2]).Normalized())).Value;
-                PathLayer.SetCell(_path[^1], sourceId:PathTilesSourceId, atlasCoords:coords);
-            }
-        }
+        EmitSignalPathUpdated([.._path]);
     }
 
     private void AddToPath(Vector2I cell)
@@ -678,21 +585,21 @@ public partial class PlayerController : ArmyController
         if (!_traversable.Contains(cell) && !occupied)
         {
             State.SendEvent(CancelEvent);
-            EmitSignal(SignalName.SelectionCanceled);
+            EmitSignalSelectionCanceled();
         }
         else if (!occupied || occupant == selected)
         {
             State.SendEvent(FinishEvent);
-            EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {InputManager.Skip, InputManager.Accelerate});
-            EmitSignal(SignalName.PathConfirmed, selected.Cell, new Godot.Collections.Array<Vector2I>(_path));
+            EmitSignalEnabledInputActionsUpdated([InputManager.Skip, InputManager.Accelerate]);
+            EmitSignalPathConfirmed(selected.Cell, [.._path]);
         }
         else if (occupied && _ranges.Any((r) => r.Contains(occupant.Cell)))
         {
             State.SendEvent(FinishEvent);
-            EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {InputManager.Skip, InputManager.Accelerate});
-            EmitSignal(SignalName.UnitCommanded, selected.Cell, _command);
-            EmitSignal(SignalName.TargetChosen, selected.Cell, occupant.Cell);
-            EmitSignal(SignalName.PathConfirmed, selected.Cell, new Godot.Collections.Array<Vector2I>(_path));
+            EmitSignalEnabledInputActionsUpdated([InputManager.Skip, InputManager.Accelerate]);
+            EmitSignalUnitCommanded(selected.Cell, _command);
+            EmitSignalTargetChosen(selected.Cell, occupant.Cell);
+            EmitSignalPathConfirmed(selected.Cell, [.._path]);
         }
         else
             ErrorSoundPlayer.Play();
@@ -701,9 +608,8 @@ public partial class PlayerController : ArmyController
     private void CleanUpPath()
     {
         Cursor.SoftRestriction.Clear();
-        PathLayer.Clear();
-        ActionLayers.Clear();
-        ActionLayers.Modulate = ActionRangeHoverModulate;
+        EmitSignalPathUpdated([]);
+        EmitSignalActionRangesUpdated([], []);
     }
 
     public void OnPathEntered()
@@ -711,12 +617,12 @@ public partial class PlayerController : ArmyController
         Cursor.CellChanged += AddToPath;
         Cursor.CellSelected += ConfirmPathSelection;
 
-        EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+        EmitSignalEnabledInputActionsUpdated([
             InputManager.DigitalMoveUp, InputManager.DigitalMoveLeft, InputManager.DigitalMoveRight, InputManager.DigitalMoveDown,
             InputManager.AnalogMoveUp, InputManager.AnalogMoveLeft, InputManager.AnalogMoveRight, InputManager.AnalogMoveDown,
             InputManager.Select, InputManager.Cancel,
             InputManager.ToggleDangerZone
-        });
+        ]);
     }
 
     public void OnPathCanceled() => CleanUpPath();
@@ -742,10 +648,7 @@ public partial class PlayerController : ArmyController
 #region Command Selection
     public override void CommandUnit(UnitData source, UnitAction[] commands, UnitAction cancel)
     {
-        ActionLayers.Clear(MoveLayer.Name);
-        foreach (UnitAction action in commands)
-            if (action.Name == AttackLayer.Name || action.Name == SupportLayer.Name)
-                ActionLayers[action.Name] = action.GetTargetCells(source, source.Cell);
+        EmitSignalActionRangesUpdated([], new(commands.ToDictionary((a) => a, (a) => new CellList(a.GetTargetCells(source, source.Cell)))));
 
         Callable.From(() => {
             State.SendEvent(CommandEvent);
@@ -753,13 +656,14 @@ public partial class PlayerController : ArmyController
             List<NamedAction> cmds = [.. commands.Where((c) =>
                 c.CanPerform(source, source.Cell) && (!c.RequiresTarget || c.GetTargetCells(source, source.Cell).Any())).Select((c) =>
                     new NamedAction() { Name = c.Name, Action = () => {
-                        ActionLayers.Keep(c.Name);
+                        EmitSignalActionRangesUpdated([], new(){ [c] = [..c.GetTargetCells(source, source.Cell)] });
                         State.SendEvent(FinishEvent);
-                        EmitSignal(SignalName.UnitCommanded, source.Cell, c);
+                        EmitSignalUnitCommanded(source.Cell, c);
                     }})];
             ShowMenu(source.Cell, cmds, () => {
                 State.SendEvent(CancelEvent);
-                EmitSignal(SignalName.UnitCommanded, source.Cell, cancel);
+                EmitSignalUnitCommanded(source.Cell, cancel);
+                UpdateDangerZones();
                 OnCancel();
             });
         }).CallDeferred();
@@ -767,12 +671,12 @@ public partial class PlayerController : ArmyController
 
     public void OnCommandEntered()
     {
-        EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+        EmitSignalEnabledInputActionsUpdated([
             InputManager.DigitalMoveUp, InputManager.DigitalMoveDown,
             InputManager.AnalogMoveUp, InputManager.AnalogMoveDown,
             InputManager.UiHome, InputManager.UiHome,
             InputManager.Select, InputManager.UiAccept, InputManager.Cancel
-        });
+        ]);
     }
 #endregion
 #region Target Selection
@@ -802,7 +706,7 @@ public partial class PlayerController : ArmyController
         if (Cursor.Data.Cell != Grid.CellOf(Pointer.Position))
         {
             State.SendEvent(CancelEvent);
-            EmitSignal(SignalName.TargetCanceled, selected.Cell);
+            EmitSignalTargetCanceled(selected.Cell);
         }
         else if (Cursor.Grid.Data.Occupants.TryGetValue(cell, out UnitData target))
         {
@@ -810,7 +714,7 @@ public partial class PlayerController : ArmyController
             Pointer.StartWaiting(hide:false);
 
             State.SendEvent(FinishEvent);
-            EmitSignal(SignalName.TargetChosen, selected.Cell, target.Cell);
+            EmitSignalTargetChosen(selected.Cell, target.Cell);
         }
     }
 
@@ -818,13 +722,13 @@ public partial class PlayerController : ArmyController
     {
         Cursor.CellSelected += ConfirmTargetSelection;
 
-        EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {
+        EmitSignalEnabledInputActionsUpdated([
             InputManager.DigitalMoveUp, InputManager.DigitalMoveLeft, InputManager.DigitalMoveRight, InputManager.DigitalMoveDown,
             InputManager.AnalogMoveUp, InputManager.AnalogMoveLeft, InputManager.AnalogMoveRight, InputManager.AnalogMoveDown,
             InputManager.Previous, InputManager.Next,
             InputManager.Select, InputManager.Cancel,
             InputManager.ToggleDangerZone
-        });
+        ]);
     }
 
     public void OnTargetInput(InputEvent @event)
@@ -852,7 +756,7 @@ public partial class PlayerController : ArmyController
 
     public void OnTargetCompleted()
     {
-        ActionLayers.Clear();
+        EmitSignalActionRangesUpdated([], []);
 
         Pointer.AnalogTracking = true;
         Cursor.HardRestriction = Cursor.HardRestriction.Clear();
@@ -865,120 +769,10 @@ public partial class PlayerController : ArmyController
         _selected = null;
     }
 #endregion
-#region Editor
-    public override Godot.Collections.Array<Godot.Collections.Dictionary> _GetPropertyList()
-    {
-        Godot.Collections.Array<Godot.Collections.Dictionary> properties = [.. base._GetPropertyList() ?? []];
-
-        properties.AddRange([
-            new()
-            {
-                ["name"]  = Variant.From("Control Interface/Path"),
-                ["usage"] = Variant.From(PropertyUsageFlags.Group)
-            },
-            new ObjectProperty(
-                PathTileSetProperty,
-                Variant.Type.Object,
-                PropertyHint.ResourceType,
-                $"{nameof(TileSet)}"
-            )
-        ]);
-        if (_pathTiles is not null)
-        {
-            properties.AddRange([
-                new ObjectProperty(
-                    PropertyName.PathTilesSourceId,
-                    Variant.Type.Int,
-                    PropertyHint.Enum,
-                    string.Join(',', Enumerable.Range(0, _pathTiles.GetSourceCount()).Select((i) => $"{_pathTiles.GetSourceId(i)}:{_pathTiles.GetSourceId(i)}"))
-                ),
-                new ObjectProperty(
-                    PathTerrainSetProperty,
-                    Variant.Type.Int,
-                    PropertyHint.Range,
-                    $"0,{_pathTiles.GetTerrainSetsCount() - 1},1"
-                )
-            ]);
-            if (_pathTerrainSet > -1)
-            {
-                properties.Add(new ObjectProperty(
-                    PropertyName.PathTerrain,
-                    Variant.Type.Int,
-                    PropertyHint.Enum,
-                    string.Join(',', Enumerable.Range(0, _pathTiles.GetTerrainsCount(_pathTerrainSet)).Select((i) => {
-                        string name = _pathTiles.GetTerrainName(_pathTerrainSet, i);
-                        if (name is null || name.Length == 0)
-                            return $"<terrain id: {i}>";
-                        else
-                            return name;
-                    }))
-                ));
-            }
-        }
-
-        return properties;
-    }
-
-    public override bool _Set(StringName property, Variant value)
-    {
-        if (property == PathTileSetProperty)
-        {
-            _pathTiles = value.As<TileSet>();
-            NotifyPropertyListChanged();
-            return true;
-        }
-        if (property == PathTerrainSetProperty)
-        {
-            _pathTerrainSet = value.AsInt32();
-            NotifyPropertyListChanged();
-            return true;
-        }
-        return base._Set(property, value);
-    }
-
-    public override Variant _Get(StringName property)
-    {
-        if (property == PathTileSetProperty)
-            return Variant.From(_pathTiles);
-        if (property == PathTerrainSetProperty)
-            return Variant.From(_pathTerrainSet);
-        return base._Get(property);
-    }
-
-    public override bool _PropertyCanRevert(StringName property)
-    {
-        if (property == PathTileSetProperty)
-            return true;
-        if (property == PropertyName.PathTilesSourceId)
-            return true;
-        if (property == PathTerrainSetProperty)
-            return true;
-        return base._PropertyCanRevert(property);
-    }
-
-    public override Variant _PropertyGetRevert(StringName property)
-    {
-        if (property == PathTileSetProperty)
-            return Variant.From<TileSet>(null);
-        if (property == PropertyName.PathTilesSourceId)
-            return -1;
-        if (property == PathTerrainSetProperty)
-            return -1;
-        return base._PropertyGetRevert(property);
-    }
-
-    public override void _ValidateProperty(Godot.Collections.Dictionary property)
-    {
-        base._ValidateProperty(property);
-        if (property["name"].AsStringName() == PropertyName.PathArrowheadCoordinates && _pathTiles is null)
-            property["usage"] = Variant.From(PropertyUsageFlags.None);
-    }
-#endregion
 #region Engine Events
     public override void _EnterTree()
     {
         base._EnterTree();
-
         if (!Engine.IsEditorHint())
             LevelEvents.CameraBoundsUpdated += OnCameraBoundsUpdated;
     }
@@ -986,19 +780,9 @@ public partial class PlayerController : ArmyController
     public override void _Ready()
     {
         base._Ready();
-
-        UpdateActionRangeTileSet(_overlayTiles);
-        PathLayer.TileSet            = _pathTiles;
-        MoveLayer.Modulate           = _move;
-        AttackLayer.Modulate         = _attack;
-        SupportLayer.Modulate        = _support;
-        AllyTraversableZone.Modulate = _ally;
-        LocalDangerZone.Modulate     = _local;
-        GlobalDangerZone.Modulate    = _global;
-
         if (!Engine.IsEditorHint())
         {
-            Callable.From<BoundedNode2D>(LevelEvents.FocusCamera).CallDeferred(Pointer);
+            CallDeferred<BoundedNode2D>(LevelEvents.FocusCamera, Pointer);
             Cursor.Halt();
         }
     }
@@ -1006,7 +790,6 @@ public partial class PlayerController : ArmyController
     public override void _ExitTree()
     {
         base._ExitTree();
-
         if (!Engine.IsEditorHint())
             LevelEvents.CameraBoundsUpdated -= OnCameraBoundsUpdated;
     }

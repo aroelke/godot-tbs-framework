@@ -50,7 +50,7 @@ public abstract partial class State : ChartNode
     {
         Active = true;
 
-        EmitSignal(SignalName.StateEntered);
+        EmitSignalStateEntered();
         foreach (StateTransition transition in _transitions)
             if (transition.Automatic && transition.EvaluateCondition())
                 StateChart.RunTransition(transition, this);
@@ -66,7 +66,7 @@ public abstract partial class State : ChartNode
             return false;
         
         if (!property)
-            EmitSignal(SignalName.EventReceived, @event);
+            EmitSignalEventReceived(@event);
         
         foreach (StateTransition transition in _transitions)
         {
@@ -85,7 +85,7 @@ public abstract partial class State : ChartNode
     public virtual void Exit()
     {
         Active = false;
-        EmitSignal(SignalName.StateExited);
+        EmitSignalStateExited();
     }
 
     public virtual StateRecord SaveHistory()

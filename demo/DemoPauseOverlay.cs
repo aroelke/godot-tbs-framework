@@ -39,7 +39,7 @@ public partial class DemoPauseOverlay : Control
         Visible = Menu.Visible = true;
         if (DeviceManager.Mode != InputMode.Mouse)
             Menu.GrabFocus();
-        EmitSignal(SignalName.GamePaused);
+        EmitSignalGamePaused();
     }
 
     public void OnMenuItemSelected(StringName item)
@@ -52,7 +52,7 @@ public partial class DemoPauseOverlay : Control
     {
         Visible = Menu.Visible = false;
         GetTree().Paused = false;
-        EmitSignal(SignalName.GameResumed);
+        EmitSignalGameResumed();
     }
 
     public override void _Ready()

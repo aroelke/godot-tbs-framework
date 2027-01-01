@@ -38,7 +38,7 @@ public partial class DeviceManager : Node
         _name = name;
 
         if (_device != oldDevice || _name != oldName)
-            Singleton.EmitSignal(SignalName.InputDeviceChanged, Variant.From(_device), _name);
+            Singleton.EmitSignalInputDeviceChanged(_device, _name);
     }
 
     /// <summary>Reference to the autoloaded <c>DeviceManager</c> node so its signals can be connected.</summary>
@@ -67,7 +67,7 @@ public partial class DeviceManager : Node
             InputMode old = _mode;
             _mode = value;
             if (_mode != old)
-                Singleton.EmitSignal(SignalName.InputModeChanged, Variant.From(_mode));
+                Singleton.EmitSignalInputModeChanged(_mode);
             if (!Engine.IsEditorHint())
                 Input.MouseMode = _mode == InputMode.Mouse && _enableSystemMouse ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Hidden;
         }

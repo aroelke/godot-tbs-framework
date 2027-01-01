@@ -59,7 +59,7 @@ public partial class SceneManager : Node
     {
         // Wait for completion of the task loading the next scene
         T target = await task;
-        EmitSignal(SignalName.SceneLoaded, target);
+        EmitSignalSceneLoaded(target);
 
         // Switch to the next scene
         GetTree().Root.RemoveChild(GetTree().CurrentScene);
@@ -71,10 +71,10 @@ public partial class SceneManager : Node
     private void DoBeginTransition<T>(Func<T> gen) where T : Node
     {
         Task<T> task = Task.Run(gen);
-        EmitSignal(SignalName.TransitionStarted);
+        EmitSignalTransitionStarted();
         CurrentTransition.Connect(SceneTransition.SignalName.TransitionedOut, () => DoSceneChange(task), (uint)ConnectFlags.OneShot);
         CurrentTransition.TransitionOut();
     }
 
-    public void OnTransitionedIn() => EmitSignal(SignalName.TransitionCompleted);
+    public void OnTransitionedIn() => EmitSignalTransitionCompleted();
 }

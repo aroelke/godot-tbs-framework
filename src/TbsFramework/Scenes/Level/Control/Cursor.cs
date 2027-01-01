@@ -8,6 +8,8 @@ using TbsFramework.Scenes.Data;
 using TbsFramework.Scenes.Rendering;
 using TbsFramework.UI.Controls.Device;
 
+using static TbsFramework.Extensions.GodotObjectExtensions;
+
 namespace TbsFramework.Scenes.Level.Control;
 
 /// <summary>Cursor on the <see cref="Map.Grid"/> used for highlighting a cell and selecting things in it.</summary>
@@ -123,7 +125,7 @@ public partial class Cursor : GridNode
     }
 
     /// <summary>Whenever input mode changes, highlight the cursor's current cell so the pointer can center itself if need be.</summary>
-    public void OnInputModeChanged(InputMode mode) => EmitSignal(SignalName.RegionHighlighted, Grid.CellRect(Data.Cell));
+    public void OnInputModeChanged(InputMode mode) => EmitSignalRegionHighlighted(Grid.CellRect(Data.Cell));
 
     /// <summary>When a direction is pressed, move the cursor to the adjacent cell there and signal that the cell has been entered.</summary>
     /// <param name="direction">Direction that was pressed.</param>
@@ -214,7 +216,7 @@ public partial class Cursor : GridNode
     public void OnDirectionReleased(Vector2I direction)
     {
         if (!_halted)
-            EmitSignal(SignalName.CellEntered, Data.Cell);
+            EmitSignalCellEntered(Data.Cell);
     }
 
     /// <summary>
@@ -228,7 +230,7 @@ public partial class Cursor : GridNode
         {
             MoveSoundPlayer.Play();
             if (!MoveController.Active && (DeviceManager.Mode == InputMode.Digital || !HardRestriction.IsEmpty))
-                Callable.From<Vector2I>((c) => EmitSignal(SignalName.CellEntered, c)).CallDeferred(to);
+                CallDeferred<Vector2I>(EmitSignalCellEntered, to);
         }
 
         // Briefly break continuous digital movement to allow reaction from the player when the cursor has reached the edge of the soft restriction
@@ -243,8 +245,8 @@ public partial class Cursor : GridNode
             }
         }
 
-        EmitSignal(SignalName.CursorMoved, Grid.CellRect(to));
-        EmitSignal(SignalName.CellChanged, to);
+        EmitSignalCursorMoved(Grid.CellRect(to));
+        EmitSignalCellChanged(to);
         _previous = to;
     }
 
@@ -316,8 +318,8 @@ public partial class Cursor : GridNode
         {
             if (@event.IsActionPressed(InputManager.Select))
             {
-                EmitSignal(SignalName.RegionHighlighted, Grid.CellRect(Data.Cell));
-                EmitSignal(SignalName.CellSelected, Data.Cell);
+                EmitSignalRegionHighlighted(Grid.CellRect(Data.Cell));
+                EmitSignalCellSelected(Data.Cell);
             }
             
             if (@event.IsActionPressed(InputManager.Accelerate))

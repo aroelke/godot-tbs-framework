@@ -73,8 +73,8 @@ public partial class LongTankCombatAnimations : CombatAnimations
             MethodTweener animation = CreateTween().TweenMethod(Callable.From<double>(MoveMissile), 0f, duration, duration);
             animation.Finished += () => {
                 CreateTween().TweenProperty(Cannon, new(Sprite2D.PropertyName.Rotation), 0, CannonMoveTime);
-                EmitSignal(SignalName.AttackStrike);
-                EmitSignal(SignalName.AnimationFinished);
+                EmitSignalAttackStrike();
+                EmitSignalAnimationFinished();
             };
         };
         await ToSignal(this, SignalName.AnimationFinished);
@@ -106,7 +106,7 @@ public partial class LongTankCombatAnimations : CombatAnimations
             animation.Finished += () => {
                 Missile.Visible = false;
                 Missile.Position = _missile;
-                EmitSignal(SignalName.AnimationFinished);
+                EmitSignalAnimationFinished();
             };
             await ToSignal(animation, PropertyTweener.SignalName.Finished);
         }
@@ -116,7 +116,7 @@ public partial class LongTankCombatAnimations : CombatAnimations
     {
         HitExplosion.Visible = false;
         HitExplosion.Position = _explosion;
-        EmitSignal(SignalName.AnimationFinished);
+        EmitSignalAnimationFinished();
     }
 
     public override async void BeginSupport(CombatAnimations target)
@@ -132,24 +132,24 @@ public partial class LongTankCombatAnimations : CombatAnimations
             HealCircle.Position = HealBeam.Position;
             HealCircle.Visible = true;
             HealBeam.Visible = false;
-            EmitSignal(SignalName.AnimationFinished);
+            EmitSignalAnimationFinished();
         };
-        await ToSignal(animation, PropertyTweener.SignalName.Finished);
+        await ToSignal(animation, Tweener.SignalName.Finished);
     }
 
     public override void FinishSupport()
     {
         HealBeam.Position = HealCircle.Position = _beam;
         HealCircle.Visible = false;
-        Callable.From(() => EmitSignal(SignalName.AnimationFinished)).CallDeferred();
+        Callable.From(EmitSignalAnimationFinished).CallDeferred();
     }
 
     public override async void Die()
     {
         DeathSound.Play();
         PropertyTweener animation = CreateTween().TweenProperty(this, new(PropertyName.Modulate), Colors.Transparent, DeathTime);
-        await ToSignal(animation, PropertyTweener.SignalName.Finished);
-        EmitSignal(SignalName.AnimationFinished);
+        await ToSignal(animation, Tweener.SignalName.Finished);
+        EmitSignalAnimationFinished();
     }
 
     public override void Idle() => throw new NotImplementedException();

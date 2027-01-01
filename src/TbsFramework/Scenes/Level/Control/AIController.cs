@@ -82,16 +82,16 @@ public partial class AIController : ArmyController
         _action = null;
         _target = null;
 
-        EmitSignal(SignalName.ProgressUpdated, 0, Faction.GetUnits(Grid.Data).Count());
-        EmitSignal(SignalName.EnabledInputActionsUpdated, new StringName[] {InputManager.Skip});
+        EmitSignalProgressUpdated(0, Faction.GetUnits(Grid.Data).Count());
+        EmitSignalEnabledInputActionsUpdated([InputManager.Skip]);
     }
 
     /// <inheritdoc/>
     /// <remarks>Unit actions will still be calculated and the results updated. The screen will be blacked out while computing actions.</remarks>
     public override void FastForwardTurn()
     {
-        EmitSignal(SignalName.EnabledInputActionsUpdated, Array.Empty<StringName>());
-        FastForwardTransition.Connect(SceneTransition.SignalName.TransitionedOut, () => EmitSignal(SignalName.FastForwardStateChanged, _ff = true), (uint)ConnectFlags.OneShot);
+        EmitSignalEnabledInputActionsUpdated([]);
+        FastForwardTransition.Connect(SceneTransition.SignalName.TransitionedOut, () => EmitSignalFastForwardStateChanged(_ff = true), (uint)ConnectFlags.OneShot);
         FastForwardTransition.TransitionOut();
     }
 
@@ -114,14 +114,14 @@ public partial class AIController : ArmyController
             _target = null;
         }
 
-        EmitSignal(SignalName.UnitSelected, _selected.Cell);
+        EmitSignalUnitSelected(_selected.Cell);
     }
 
     public override void MoveUnit(UnitData unit, UnitAction[] actions)
     {
         if (_destination == GridData.InvalidCell)
             _destination = Selector.GetDefaultDestination(_selected);
-        void ConfirmMove() => EmitSignal(SignalName.PathConfirmed, unit.Cell, new Godot.Collections.Array<Vector2I>(unit.Behavior.GetPath(unit, _destination)));
+        void ConfirmMove() => EmitSignalPathConfirmed(unit.Cell, [..unit.Behavior.GetPath(unit, _destination)]);
         if (FastForwardTransition.Active)
             FastForwardTransition.Connect(SceneTransition.SignalName.TransitionedOut, ConfirmMove, (uint)ConnectFlags.OneShot);
         else
@@ -131,7 +131,7 @@ public partial class AIController : ArmyController
     public override void CommandUnit(UnitData source, UnitAction[] commands, UnitAction cancel)
     {
         _action ??= commands.FirstOrDefault((a) => a.AIAllowed && !a.RequiresTarget && a.CanPerform(_selected, _destination));
-        EmitSignal(SignalName.UnitCommanded, source.Cell, _action);
+        EmitSignalUnitCommanded(source.Cell, _action);
     }
 
     public override void SelectTarget(UnitData source, IEnumerable<Vector2I> targets)
@@ -145,12 +145,12 @@ public partial class AIController : ArmyController
         Pseudocursor.Visible = true;
 
         if (_ff)
-            EmitSignal(SignalName.TargetChosen, source.Cell, _target.Cell);
+            EmitSignalTargetChosen(source.Cell, _target.Cell);
         else if (FastForwardTransition.Active)
-            FastForwardTransition.Connect(SceneTransition.SignalName.TransitionedOut, () => EmitSignal(SignalName.TargetChosen, source.Cell, _target.Cell), (uint)ConnectFlags.OneShot);
+            FastForwardTransition.Connect(SceneTransition.SignalName.TransitionedOut, () => EmitSignalTargetChosen(source.Cell, _target.Cell), (uint)ConnectFlags.OneShot);
         else
         {
-            IndicatorTimer.Connect(Timer.SignalName.Timeout, () => EmitSignal(SignalName.TargetChosen, source.Cell, _target.Cell), (uint)ConnectFlags.OneShot);
+            IndicatorTimer.Connect(Timer.SignalName.Timeout, () => EmitSignalTargetChosen(source.Cell, _target.Cell), (uint)ConnectFlags.OneShot);
             IndicatorTimer.WaitTime = IndicationTime;
             IndicatorTimer.Start();
         }
@@ -160,8 +160,7 @@ public partial class AIController : ArmyController
     {
         Pseudocursor.Visible = false;
         IEnumerable<UnitData> units = Faction.GetUnits(Grid.Data);
-        EmitSignal(
-            SignalName.ProgressUpdated,
+        EmitSignalProgressUpdated(
             units.Count(static (u) => !u.Active) + 1, // Add one to account for the unit that just finished
             units.Count(static (u) => u.Active) - 1
         );
@@ -171,13 +170,13 @@ public partial class AIController : ArmyController
     {
         base.FinalizeTurn();
         FastForwardTransition.TransitionIn();
-        EmitSignal(SignalName.FastForwardStateChanged, _ff = false);
+        EmitSignalFastForwardStateChanged(_ff = false);
     }
 
     public override void _Input(InputEvent @event)
     {
         base._Input(@event);
         if (!Engine.IsEditorHint() && EnableTurnSkipping && @event.IsActionPressed(InputManager.Cancel))
-            EmitSignal(SignalName.TurnFastForward);
+            EmitSignalTurnFastForward();
     }
 }
