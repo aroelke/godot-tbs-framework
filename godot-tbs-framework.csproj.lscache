@@ -188,7 +188,6 @@ src/TbsFramework/
      DefeatedUnitsEvaluator.cs
      DistanceStrategy.cs
      GreedyActionSelector.cs
-     HealthDifferenceEvaluator.cs
      MoveBehavior.cs
      namespace.cs
      PathEvaluator.cs
@@ -197,6 +196,7 @@ src/TbsFramework/
      RegionProximityEvaluator.cs
      SpecificActionEvaluator.cs
      StandBehavior.cs
+     StatDifferenceEvaluator.cs
      UnitProximityEvaluator.cs
     AIController.cs
     ArmyController.cs
@@ -337,7 +337,6 @@ test/
        DummyHealingAction.cs
        GreedyActionSelectorTestScene.cs
        UnitValueEvaluator.cs
-      HealthDifferenceEvaluator/HealthDifferenceEvaluatorTestScene.cs
       MoveBehavior/
        MoveBehaviorChooseDestinationCostTestScene.cs
        MoveBehaviorChooseDestinationLengthTestScene.cs
@@ -355,6 +354,7 @@ test/
       PruningActionSelector/PruningActionSelectorTestScene.cs
       SpecificActionEvaluator/SpecificActionEvaluatorTestScene.cs
       StandBehavior/StandBehaviorTestScene.cs
+      StatDifferenceEvaluator/StatDifferenceEvaluatorTestScene.cs
      Path/PathTestScene.cs
      RegionUnitAction/RegionUnitActionTestScene.cs
     LevelTestScene.cs

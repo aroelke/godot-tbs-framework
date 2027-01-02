@@ -46,5 +46,6 @@ public partial class DemoPersistentStatus : PersistentUnitStatus
     [Export] public Godot.Collections.Dictionary<Terrain, int> TerrainCostModifiers = [];
 
     public override int MoveDistance => Move;
+    public override Variant GetFullStatusValue(UnitData unit, StringName property) => unit.PersistentStatus.Get(property);
     public override int GetTerrainCostModifier(Terrain terrain) => TerrainCostModifiers.GetValueOrDefault(terrain, 0);
 }
