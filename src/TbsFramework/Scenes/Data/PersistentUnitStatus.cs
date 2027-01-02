@@ -20,6 +20,8 @@ public abstract partial class PersistentUnitStatus : UnitStatus
     /// </remarks>
     [Export] public StringName Name = "";
 
+    public virtual Variant GetFullStatusValue(UnitData unit, StringName property) => unit.PersistentStatus.Get(property).AsDouble() + unit.Class.ClassData.Get(property).AsDouble();
+
     /// <summary>
     /// Compute the final movement range a unit has based on all of its stats, status, class data, and
     /// special movement value.

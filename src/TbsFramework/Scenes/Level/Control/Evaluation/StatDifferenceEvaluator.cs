@@ -64,8 +64,8 @@ public partial class StatDifferenceEvaluator : ActionEvaluator
         else
         {
             if (TakeLargest > 0 && included.Count() > TakeLargest)
-                included = included.OrderByDescending((u) => u.PersistentStatus.Get(Property).AsDouble() - u.TransientStatus.Get(Property).AsDouble()).Take(TakeLargest);
-            double value = included.Sum((u) => u.PersistentStatus.Get(Property).AsDouble() - u.TransientStatus.Get(Property).AsDouble())/included.Sum((u) => u.PersistentStatus.Get(Property).AsDouble());
+                included = included.OrderByDescending((u) => u.PersistentStatus.GetFullStatusValue(u, Property).AsDouble() - u.TransientStatus.Get(Property).AsDouble()).Take(TakeLargest);
+            double value = included.Sum((u) => u.PersistentStatus.GetFullStatusValue(u, Property).AsDouble() - u.TransientStatus.Get(Property).AsDouble())/included.Sum((u) => u.PersistentStatus.GetFullStatusValue(u, Property).AsDouble());
             return value;
         }
     }
